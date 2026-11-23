@@ -1227,7 +1227,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 
             <div class="dashboard-privacy-bar">
   <button type="button" id="posUpdateBtn" class="btn gray pos-update-btn">🔄 POS Update</button>
-  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.67</span>
+  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.68</span>
   <span id="offlineSyncBadge" class="offline-sync-badge">✅ Synced</span>
   <button type="button" id="dashDarkModeBtn" class="btn gray dash-dark-mode-btn">🌙 Dark Mode</button>
   <button type="button" id="dashShowValuesBtn" class="btn gray dash-show-values-btn">👁 Show Values (5s)</button>
@@ -1432,7 +1432,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
                 <label>Sale Quantity<input id="sQty" type="number" step="0.001" min="0.001" value="1" required placeholder="e.g. 2.75"></label>
                 <label>Sale Price / Unit<input id="sPrice" type="number" inputmode="decimal" step="0.01" min="0" required autocomplete="off"></label>
                 <div class="sale-date-service-row"><label class="sale-date-compact">Date<input id="sDate" type="date" required></label><label class="sale-service-inline">Service Charge (Optional) ৳<input id="saleServiceCharge" type="number" inputmode="decimal" min="0" step="0.01" value="0" placeholder="0.00" aria-label="Optional service charge"></label></div>
-                <label class="sale-discount-field">Discount %<input id="sDiscount" type="number" inputmode="decimal" step="0.01" min="0" max="100" value="0" placeholder="0" aria-label="Discount percentage"></label>
+                <label class="sale-discount-field">Discount (৳)<input id="sDiscount" type="number" inputmode="decimal" step="0.01" min="0" value="0" placeholder="0" aria-label="Item discount in taka"></label>
                 <label>Total (after discount) · editable<input id="sTotal" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Enter final item amount" aria-label="Final total for this item"></label>
                 <div id="sideNumberPad">
   <div class="pad-title">🔢 Number Keyboard</div>
@@ -1461,7 +1461,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
   const display = document.getElementById('sidePadDisplay');
   if (!pad || !display) return;
 
-  const fieldIds = ['sBarcode','sQty','sPrice','sDiscount','sTotal','saleServiceCharge','saleCartFinalTotal'];
+  const fieldIds = ['sBarcode','sQty','sPrice','sDiscount','sTotal','saleServiceCharge','saleCartFinalTotal','saleBillDiscountCash'];
   let active = document.getElementById('sBarcode') || null;
   let raw = active ? String(active.value || '') : '';
   let replaceTotal = false, writingValue = false;
@@ -1472,7 +1472,8 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
     if(el.id==='sQty') return 'Sale Quantity';
     if(el.id==='sPrice') return 'Sale Price';
     if(el.id==='sTotal') return 'Item Total';
-    if(el.id==='sDiscount') return 'Discount %';
+    if(el.id==='saleBillDiscountCash') return 'Bill Discount (৳)';
+    if(el.id==='sDiscount') return 'Discount (৳)';
     if(el.id==='saleServiceCharge') return 'Service Charge';
     if(el.id==='saleCartFinalTotal') return 'Final Bill Total';
     return 'Number';
@@ -1493,7 +1494,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
     active = el;
     active.classList.add('pad-active');
     raw = String(active.value || '');
-    replaceTotal = active.id==='saleCartFinalTotal';
+    replaceTotal = ['saleCartFinalTotal','saleBillDiscountCash'].includes(active.id);
     refreshDisplay();
   }
 
@@ -1599,6 +1600,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
                   <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Total</th><th>Action</th></tr></thead>
                   <tbody id="saleCartRows"><tr><td colspan="6">No item added yet.</td></tr></tbody>
                 </table></div>
+                <label>Bill Discount (৳) <input id="saleBillDiscountCash" type="number" inputmode="decimal" min="0" step="0.01" value="0" style="width:130px"></label>
                 <div class="cart-total" style="flex-wrap:wrap"><span>Grand Total (edit for bill discount)<small id="saleCartDiscountNote" style="display:block;font-weight:normal"></small></span><label style="display:flex;align-items:center;gap:5px">৳ <input id="saleCartFinalTotal" type="number" inputmode="decimal" step="0.01" min="0" value="0.00" aria-label="Final bill total" style="width:145px;font:inherit;font-weight:800;text-align:right;padding:6px;border:1px solid #a4b8cb;border-radius:7px;background:var(--card,#fff);color:inherit"></label><b id="saleCartTotal" style="display:none">৳0.00</b></div>
               </div>
               <div id="creditCustomerBox" class="sale-finish hidden">
@@ -3059,7 +3061,12 @@ function bbbmLoadPurchaseAlert(){const input=document.getElementById('pLowStock'
 function calcP(){if($('pLowStock')&&$('pLowStock').dataset.alertCode!==$('pBarcode').value.trim())bbbmLoadPurchaseAlert();if($('pAlertUnit'))$('pAlertUnit').textContent='('+$('pUnit').value+')';$('pTotal').value=((+$('pQty').value||0)*(+$('pPrice').value||0)).toFixed(2)}
 function discountedUnitPrice(price,percent){return Math.round((Number(price)||0)*(1-(Number(percent)||0)/100)*10000)/10000}
 function discountedLineTotal(qty,price,percent){return Math.round((Number(qty)||0)*discountedUnitPrice(price,percent)*100)/100}
-function calcS(){const d=Number($('sDiscount').value||0);$('sDiscount').setCustomValidity(!Number.isFinite(d)||d<0||d>100?'Discount must be between 0 and 100%.':'');$('sTotal').value=Number.isFinite(d)&&d>=0&&d<=100?discountedLineTotal($('sQty').value,$('sPrice').value,d).toFixed(2):''}
+function calcS(){
+ const d=Number($('sDiscount').value||0),gross=discountedLineTotal($('sQty').value,$('sPrice').value,0);
+ const valid=Number.isFinite(d)&&d>=0&&d<=gross;
+ $('sDiscount').setCustomValidity(valid?'':'Discount cannot exceed the item total.');
+ $('sTotal').value=valid?((Math.round(gross*100)-Math.round(d*100))/100).toFixed(2):'';
+}
 $('pQty').oninput=calcP;$('pPrice').oninput=calcP;$('sQty').oninput=calcS;$('sPrice').oninput=calcS;$('sDiscount').oninput=calcS;
 $('sBarcode').oninput=fillSaleFromBarcode;$('pBarcode').oninput=fillPurchaseFromBarcode;
 $('pGenBtn').onclick=function(){if(!bbbmReuseBarcodeByName('p')){$('pBarcode').value=generateBarcode();fillPurchaseFromBarcode()}};
@@ -3507,6 +3514,13 @@ function showBillHistoryDetail(rows,source='billhistory'){
   </div>
   <div style="overflow:auto"><table class="bill-detail-table"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${tr}</tbody></table></div>
   <div class="bill-detail-total">Total: ${money(total)}${first.paymentMethod==='Credit'?` · জমা: ${money(invoiceCollected(first.billNo))} · বাকি: ${money(invoiceDue(first.billNo))}`:''}</div>
+  ${first.paymentMethod==='Credit'&&invoiceDue(first.billNo)>0&&rows.some(canEditDueDiscount)?`<div style="margin:12px 0">
+    <button type="button" class="btn gray" id="openDueDiscount">Discount (৳)</button>
+    <div id="dueDiscountPanel" class="hidden"><label>বাকি থেকে ছাড় (৳) <input id="dueDiscountCash" type="number" inputmode="decimal" step="0.01" min="0.01"></label>
+    <button type="button" class="btn primary" id="saveDueDiscount">Save Discount</button>
+    <button type="button" class="btn gray" id="cancelDueDiscount">Cancel</button>
+    <small>ছাড় দিলে বাকি কমবে। Cash জমা হবে না।</small></div>
+  </div>`:''}
   <div id="savedSaleDiscountPanel" class="hidden" style="margin:12px 0;padding:12px;border:1px solid #bfd1e5;border-radius:8px">
     <b id="savedSaleDiscountTitle"></b><p style="margin:5px 0">আইটেমের সঠিক মোট দাম লিখুন—বাড়ানো বা কমানো যাবে। Quantity ও Stock একই থাকবে। Credit বিল হলে বাকি টাকাও বদলাবে; টাকা পেলে Credit Collection-এ জমা দিন।</p>
     <label>Rate / Unit (৳) <input id="savedSaleRate" type="number" inputmode="decimal" step="any" min="0" style="width:155px;padding:8px;margin:0 8px"></label>
@@ -3527,6 +3541,31 @@ function showBillHistoryDetail(rows,source='billhistory'){
     if(source==='sales'){await goTab('sales');$('salesBillHistoryCard').scrollIntoView({behavior:'smooth',block:'start'})}
   };
   $('billDetailPrintBtn').onclick=()=>printBillSearchRows(rows);
+  if($('openDueDiscount')){
+    const input=$('dueDiscountCash'),panel=$('dueDiscountPanel');
+    $('openDueDiscount').onclick=()=>{input.value=invoiceDue(first.billNo).toFixed(2);panel.classList.remove('hidden');input.focus();input.select()};
+    input.onclick=()=>window.__bbbmOpenFloatingKeyboard?.(input,'numeric');
+    $('cancelDueDiscount').onclick=()=>panel.classList.add('hidden');
+    $('saveDueDiscount').onclick=async function(){
+      const button=this,d=Number(input.value),cents=Math.round(d*100);
+      if(!input.value||!Number.isSafeInteger(cents)||cents<=0||Math.abs(cents-d*100)>0.000001){alert('সঠিক ছাড়ের টাকা লিখুন।');return}
+      button.disabled=true;
+      try{
+        await loadCloudData();
+        const fresh=invoiceSales(first.billNo),due=Math.round(invoiceDue(first.billNo)*100);
+        if(!fresh.length||fresh.some(r=>r.paymentMethod!=='Credit')||cents>due||invoiceReturned(first.billNo)>0)throw Error('বাকি বদলেছে, ছাড় বাকি টাকার চেয়ে বেশি, অথবা বিলে Return আছে। বিলটি আবার খুলুন।');
+        const target=fresh.filter(canEditDueDiscount).sort((a,b)=>b.total-a.total).find(r=>Math.round(r.total*100)>=cents);
+        if(!target)throw Error('একটি আইটেমে এই পরিমাণ ছাড় বসানো যাচ্ছে না। ছোট অঙ্ক দিন।');
+        if(!confirm('Bill #'+billNoLabel(fresh)+'\nছাড়: '+money(d)+'\nনতুন বাকি: '+money((due-cents)/100)+'\nSave করবেন?'))return;
+        let saved=false;
+        try{
+          await updateSavedSaleTotal(target,(Math.round(target.total*100)-cents)/100);saved=true;
+          await loadCloudData();render();showBillHistoryDetail(invoiceSales(first.billNo),source);
+        }catch(e){if(saved){alert('ছাড় সেভ হয়েছে। নতুন বাকি দেখতে Refresh দিন।');return}throw e}
+      }catch(e){alert('Discount সেভ হয়নি: '+(e.message||e))}
+      finally{button.disabled=false}
+    };
+  }
   box.querySelectorAll('[data-saved-discount]').forEach(btn=>btn.onclick=()=>{
     const x=rows[Number(btn.dataset.savedDiscount)],panel=$('savedSaleDiscountPanel');
     panel.classList.remove('hidden');$('savedSaleDiscountTitle').textContent=x.item+' · '+fmtQty(x.qty)+' '+x.unit+' · current '+money(x.total);
@@ -3541,6 +3580,15 @@ function showBillHistoryDetail(rows,source='billhistory'){
   });
 }
 
+function canEditDueDiscount(row){
+ return row.barcode!=='__OPENING_CREDIT__'&&canCorrectSavedSale(row)&&Number(row.qty)>0&&Number(row.total)>0&&returnedQty(row)===0;
+}
+async function updateSavedSaleTotal(x,amount){
+ const qty=Number(x.qty),list=Number(x.listPrice),effectivePct=list>0?Math.max(0,Math.round((1-amount/(qty*list))*1000000)/10000):0;
+  const updated=await cloud.from('bbbm_sales').update({total:amount,price:amount/qty,list_price:list,discount_pct:effectivePct}).eq('id',x.id).eq('total',x.total).select('id,total');
+  if(updated.error)throw updated.error;
+  if(!updated.data||updated.data.length!==1)throw new Error('Bill changed elsewhere or update permission is unavailable. Refresh and try again.');
+}
 async function saveExistingSaleDiscount(x,billRows){
  if(!canCorrectSavedSale(x)){alert('এই বিল সংশোধনের অনুমতি নেই।');return}
  const source=billDetailSource;
@@ -3554,10 +3602,7 @@ async function saveExistingSaleDiscount(x,billRows){
  if(!confirm('Bill #'+billNoLabel(billRows)+'\n'+x.item+'\n'+money(x.total)+' → '+money(amount)+'\n'+(difference>0?'দাম বাড়বে: ':'দাম কমবে: ')+money(Math.abs(difference))+'\nনতুন বিল: '+money(newBillTotal)+'\nQuantity ও Stock বদলাবে না। Save করবেন?'))return;
  button.disabled=true;
  try{
-  const qty=Number(x.qty),list=Number(x.listPrice),effectivePct=list>0?Math.max(0,Math.round((1-amount/(qty*list))*1000000)/10000):0;
-  const updated=await cloud.from('bbbm_sales').update({total:amount,price:amount/qty,list_price:list,discount_pct:effectivePct}).eq('id',x.id).eq('total',x.total).select('id,total');
-  if(updated.error)throw updated.error;
-  if(!updated.data||updated.data.length!==1)throw new Error('Bill changed elsewhere or update permission is unavailable. Refresh and try again.');
+  await updateSavedSaleTotal(x,amount);
   await loadCloudData();render();
   const fresh=[...(db.sales||[]),...openingCredits].filter(r=>String(r.billNo)===String(x.billNo));
   renderBillHistoryPage($('billHistorySearchInput').value);
@@ -3915,18 +3960,19 @@ function cartQtyFor(code,excludeIndex=-1){
  return saleCart.reduce((a,x,i)=>a+(i===excludeIndex||String(x.code)!==String(code)?0:(+x.qty||0)),0);
 }
 function buildCurrentSaleItem(excludeIndex=-1){
- const scanned=$('sBarcode').value.trim(),x=stockMap()[scanned],code=x?String(x.barcode):scanned,q=+$('sQty').value,p=+$('sPrice').value,discountPct=Number($('sDiscount').value||0);
+ const scanned=$('sBarcode').value.trim(),x=stockMap()[scanned],code=x?String(x.barcode):scanned,q=+$('sQty').value,p=+$('sPrice').value,discountAmount=Number($('sDiscount').value||0);
  if(!x){alert('Barcode not found.');return null}
  if(!q||q<=0){alert('Enter sale quantity.');return null}
  const already=cartQtyFor(code,excludeIndex);
  if(q+already>x.current){alert('Not enough stock. Available for this bill: '+fmtQty(Math.max(0,x.current-already))+' '+(x.unit||'PCS'));return null}
  if(p<0||$('sPrice').value===''){alert('Enter sale price.');return null}
- if(!Number.isFinite(discountPct)||discountPct<0||discountPct>100){alert('Discount 0 থেকে 100% লিখুন।');$('sDiscount').focus();return null}
- const calculated=discountedLineTotal(q,p,discountPct),raw=$('sTotal').value.trim(),total=raw===''?calculated:Number(raw),manualTotal=total!==calculated;
+ const gross=discountedLineTotal(q,p,0);
+ if(!Number.isFinite(discountAmount)||discountAmount<0||discountAmount>gross||Math.abs(Math.round(discountAmount*100)-discountAmount*100)>0.000001){alert('Discount টাকায় লিখুন, আইটেমের মোট দামের বেশি নয়।');$('sDiscount').focus();return null}
+ const calculated=(Math.round(gross*100)-Math.round(discountAmount*100))/100,raw=$('sTotal').value.trim(),total=raw===''?calculated:Number(raw),manualTotal=total!==calculated;
  if(!Number.isFinite(total)||total<0||Math.abs(Math.round(total*100)-total*100)>0.000001){alert('Item Total শূন্য বা তার বেশি, দুই দশমিক পর্যন্ত লিখুন।');$('sTotal').focus();return null}
  const increased=total>q*p, salePrice=increased?total/q:p;
- const effectivePct=increased?0:(manualTotal&&p>0?Math.round((1-total/(q*p))*1000000)/10000:discountPct);
- return {code,item:x.item,qty:q,price:salePrice,discountPct:effectivePct,enteredDiscountPct:discountPct,manualTotal,netPrice:manualTotal?total/q:discountedUnitPrice(p,discountPct),total,unit:x.unit||'PCS',available:x.current};
+ const effectivePct=!increased&&p>0?Math.max(0,Math.round((1-total/(q*p))*1000000)/10000):0;
+ return {code,item:x.item,qty:q,price:salePrice,discountPct:effectivePct,enteredDiscountAmount:discountAmount,manualTotal,netPrice:total/q,total,unit:x.unit||'PCS',available:x.current};
 }
 function clearSaleItemFields(){
  hideSalePurchasePrice();$('showSalePurchasePrice').disabled=true;
@@ -3960,6 +4006,13 @@ $('saleCartFinalTotal').addEventListener('input',function(){
  $('saleCartDiscountNote').textContent=valid&&saleFinalTotalOverride!=null&&saleFinalTotalOverride<original?'Bill discount: −'+money(original-saleFinalTotalOverride):'';
  $('saleCartTotal').textContent=money(cartGrandTotal());
 });
+$('saleBillDiscountCash').addEventListener('input',function(){
+ const raw=this.value,d=Number(raw||0),original=cartOriginalTotal();
+ const valid=Number.isFinite(d)&&d>=0&&Math.round(d*100)<=Math.round((original-saleServiceCharge())*100)&&Math.abs(Math.round(d*100)-d*100)<0.000001;
+ saleFinalTotalOverride=valid&&d>0?(Math.round(original*100)-Math.round(d*100))/100:null;
+ pendingSale=null;renderSaleCart();this.value=raw;
+ this.setCustomValidity(valid?'':'Discount exceeds the available bill amount.');
+});
 function renderSaleCart(preserveInput=false){
  const typedValue=preserveInput?$('saleCartFinalTotal').value:null;
  $('saleCartCount').textContent=saleCart.length+' item'+(saleCart.length===1?'':'s');
@@ -3967,17 +4020,19 @@ function renderSaleCart(preserveInput=false){
  $('saleCartFinalTotal').value=cartGrandTotal().toFixed(2);
  if(preserveInput)$('saleCartFinalTotal').value=typedValue;
  $('saleCartFinalTotal').setCustomValidity('');
+ $('saleBillDiscountCash').value=(cartOriginalTotal()-cartGrandTotal()).toFixed(2);
+ $('saleBillDiscountCash').setCustomValidity('');
  $('saleCartDiscountNote').textContent=saleFinalTotalOverride!=null&&saleFinalTotalOverride<cartOriginalTotal()?'Bill discount: −'+money(cartOriginalTotal()-saleFinalTotalOverride):'';
  const displayItems=saleFinalTotalOverride!=null&&saleFinalTotalOverride>=saleServiceCharge()&&saleFinalTotalOverride<=cartOriginalTotal()?allocateBillDiscount(saleCart.map(x=>({...x})),Math.round((cartOriginalTotal()-saleFinalTotalOverride)*100)):saleCart;
  $('saleCartRows').innerHTML=saleCart.length?displayItems.map((x,i)=>`<tr>
    <td><b>${x.item}</b><div class="muted">${x.code}</div></td>
-   <td>${fmtQty(x.qty)}</td><td>${x.unit}</td><td>${money(x.price)}${x.discountPct?'<br><small>−'+x.discountPct+'% discount</small>':''}</td><td><b>${money(x.total)}</b>${x.manualTotal?'<br><small>Item total edited</small>':''}${x.billDiscount?'<br><small>Bill −'+money(x.billDiscount)+'</small>':''}</td>
+   <td>${fmtQty(x.qty)}</td><td>${x.unit}</td><td>${money(x.price)}${x.discountPct?'<br><small>−'+money(Math.max(0,Math.round((x.qty*x.price-x.total)*100)/100))+' discount</small>':''}</td><td><b>${money(x.total)}</b>${x.manualTotal?'<br><small>Item total edited</small>':''}${x.billDiscount?'<br><small>Bill −'+money(x.billDiscount)+'</small>':''}</td>
    <td><button type="button" class="cart-edit" data-cart-edit="${i}">Edit</button><button type="button" class="cart-remove" data-cart-remove="${i}">Remove</button></td>
  </tr>`).join(''):'<tr><td colspan="6">No item added yet.</td></tr>';
  document.querySelectorAll('[data-cart-remove]').forEach(b=>b.onclick=()=>{saleCart.splice(+b.dataset.cartRemove,1);resetBillDiscount();renderSaleCart()});
  document.querySelectorAll('[data-cart-edit]').forEach(b=>b.onclick=()=>{
    const i=+b.dataset.cartEdit,x=saleCart[i];if(!x)return;
-   editingCartIndex=i;$('sBarcode').value=x.code;fillSaleFromBarcode();$('sQty').value=x.qty;$('sPrice').value=x.price;$('sDiscount').value=x.enteredDiscountPct??x.discountPct??0;calcS();$('sTotal').value=Number(x.total).toFixed(2);
+   editingCartIndex=i;$('sBarcode').value=x.code;fillSaleFromBarcode();$('sQty').value=x.qty;$('sPrice').value=x.price;$('sDiscount').value=(x.enteredDiscountAmount??Math.max(0,Math.round((x.qty*x.price-x.total)*100)/100));calcS();$('sTotal').value=Number(x.total).toFixed(2);
    $('addSaleItemBtn').textContent='✓ Update Item';window.scrollTo({top:$('sales').offsetTop||0,behavior:'smooth'});
  });
 }
@@ -3985,7 +4040,7 @@ function addCurrentItemToCart(){
  const item=buildCurrentSaleItem(editingCartIndex==null?-1:editingCartIndex);if(!item)return false;
  resetBillDiscount();
  if(editingCartIndex!=null){saleCart[editingCartIndex]=item}else{
-   const same=item.manualTotal?-1:saleCart.findIndex(x=>!x.manualTotal&&String(x.code)===String(item.code)&&Number(x.price)===Number(item.price)&&Number(x.discountPct||0)===Number(item.discountPct||0));
+   const same=item.manualTotal||item.enteredDiscountAmount?-1:saleCart.findIndex(x=>!x.manualTotal&&!x.enteredDiscountAmount&&String(x.code)===String(item.code)&&Number(x.price)===Number(item.price)&&Number(x.discountPct||0)===Number(item.discountPct||0));
    if(same>=0){
      const mergedQty=(+saleCart[same].qty||0)+item.qty, stock=stockMap()[item.code];
      if(stock&&mergedQty>stock.current){alert('Not enough stock. Available: '+fmtQty(stock.current)+' '+stock.unit);return false}
@@ -4008,6 +4063,7 @@ function buildPendingSale(){
  const charge=saleServiceCharge();
  if(!Number.isFinite(charge)||charge<0||charge>1000000){alert('Valid service charge লিখুন।');return null}
  const original=cartOriginalTotal(),finalTotal=cartGrandTotal();
+ if(!$('saleBillDiscountCash').reportValidity())return null;
  if(!$('saleCartFinalTotal').checkValidity()||!Number.isFinite(finalTotal)||finalTotal<charge||finalTotal>original){alert('Final bill total must be between the service charge and '+money(original)+'.');$('saleCartFinalTotal').focus();return null}
  // Allocate the additional amount to the first sold item for existing cloud/report totals.
  // Keep the original unit rate and base item total for receipt display.
@@ -6287,7 +6343,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.67';
+  const POS_VERSION='POS Safe v8.68';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
