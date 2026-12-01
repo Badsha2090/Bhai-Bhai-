@@ -1227,7 +1227,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 
             <div class="dashboard-privacy-bar">
   <button type="button" id="posUpdateBtn" class="btn gray pos-update-btn">🔄 POS Update</button>
-  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.68</span>
+  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.69</span>
   <span id="offlineSyncBadge" class="offline-sync-badge">✅ Synced</span>
   <button type="button" id="dashDarkModeBtn" class="btn gray dash-dark-mode-btn">🌙 Dark Mode</button>
   <button type="button" id="dashShowValuesBtn" class="btn gray dash-show-values-btn">👁 Show Values (5s)</button>
@@ -1869,7 +1869,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
  <div class="card history-card"><div class="panel-head"><h3>Credit Collection History</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill</th><th>Customer</th><th>Amount</th><th>Method</th><th>By</th><th>Print</th></tr></thead><tbody id="collectionRows"></tbody></table></div></div>
 </section>
 
-<section id="reports" class="section">
+<section id="reports" class="section"><div id="standaloneReportHost"><div id="sharedReportContent">
  <div class="section-heading"><div><h2>📊 Daily / Monthly Reports</h2><p>Sales, purchase, expense, credit, return and cash summary.</p></div></div>
  <div class="card form-card">
   <div class="form-grid">
@@ -1890,6 +1890,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
   <div class="stat-card"><div><span>Net Cash Movement</span><strong id="repNetCash">৳0</strong></div></div>
   <div class="stat-card"><div><span id="repTotalCashLabel">💵 Total Cash / দিনের শেষের নগদ ব্যালেন্স</span><strong id="repTotalCash">৳0</strong><small id="repTotalCashBasis" style="display:block;margin-top:6px">নির্বাচিত দিনের শেষ পর্যন্ত Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return)</small></div></div>
  </div>
+</div></div>
 </section>
 
 <section id="billhistory" class="section">
@@ -2017,6 +2018,10 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
     <div><h2>💳 Accounts</h2><p>Cash, credit, purchase and expense হিসাব এক জায়গায়।</p></div>
   </div>
 
+  <details class="card accounts-stats" id="accountsReportPanel" style="padding:18px;margin-bottom:16px">
+    <summary style="cursor:pointer;font-weight:800;font-size:18px">📊 Report দেখুন · Daily / Monthly</summary>
+    <div id="accountsReportHost" style="margin-top:16px"></div>
+  </details>
   <div class="card accounts-stats" style="padding:18px"><span>Total Invest / মোট বিনিয়োগ</span><strong id="accInvest" style="display:block;font-size:28px">৳8,282,900.00</strong><small>আগের মোট বিনিয়োগ ৳8,282,900 + এরপর Add Cash দিয়ে যোগ করা টাকা</small></div>
   <div class="stats-grid accounts-stats">
     <div class="stat-card"><div><span>Stock Value</span><strong id="accAssetStock">—</strong></div></div>
@@ -4508,11 +4513,15 @@ if($('purchaseReturnForm'))$('purchaseReturnForm').onsubmit=async function(e){
   }finally{btn.disabled=false}
 };
 
+function placeSharedReport(tab){
+ const report=$('sharedReportContent'),host=$(tab==='accounts'?'accountsReportHost':'standaloneReportHost');
+ if(report&&host&&report.parentElement!==host)host.appendChild(report);
+}
 async function goTab(tab){
  if(tab==='accounts' && !askSecureCode('Accounts'))return;
  if(tab==='settings' && !askSecureCode('Settings'))return;
  await stopScanner();
- if(tab==='accounts'||tab==='reports'){await loadCashFunding();renderReport()}
+ if(tab==='accounts'||tab==='reports'){placeSharedReport(tab);await loadCashFunding();renderReport()}
  if(tab!=='creditcustomers'){
    const d=$('creditCustomerDetailView'),l=$('creditCustomerListView');
    if(d)d.classList.add('hidden');if(l)l.classList.remove('hidden');
@@ -6343,7 +6352,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.68';
+  const POS_VERSION='POS Safe v8.69';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
