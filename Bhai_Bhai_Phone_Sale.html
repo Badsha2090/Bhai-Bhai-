@@ -1,9 +1,15 @@
 <!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bhai Bhai Phone Sale</title><style>
 *{box-sizing:border-box}body{margin:0;background:#edf3f9;color:#17243b;font:16px system-ui,sans-serif}header{background:#143b68;color:white;padding:18px;display:flex;justify-content:space-between;align-items:center}main{max-width:720px;margin:auto;padding:14px}.card{background:white;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 3px 12px #1231}input,button{font:inherit;padding:12px;border:1px solid #c5d2df;border-radius:9px;min-width:0}input{width:100%;margin:5px 0 10px}button{background:#eaf0f8;cursor:pointer}.primary{background:#1768c4;color:white}label,small{display:block}small{color:#64748b;font-size:12px}.row{display:flex;gap:8px}.row>*{flex:1}.hidden{display:none!important}#msg{padding:10px;white-space:pre-wrap}#results button{width:100%;text-align:left;margin:4px 0}.line{border-bottom:1px solid #dbe3eb;padding:14px 0}.line label{font-size:12px}.line .row{flex-wrap:wrap}.line .row label{flex:1 1 85px}.line b{display:block;margin-bottom:8px}.send{width:100%;padding:17px;font-weight:bold}#cameraBox{position:fixed;inset:0;background:#0f172a;color:white;z-index:10;padding:14px;overflow:auto}#reader{margin-top:20px;background:#fff}button:disabled{opacity:.5}
 .item-summary{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;width:100%;text-align:left;margin:6px 0;background:#f6f9fd}.item-summary.selected{border:2px solid #1768c4;background:#e9f2ff}.item-summary b{display:block;overflow-wrap:anywhere}.summary-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:5px;font-size:13px}.summary-total{display:block;margin-top:5px;font-weight:700}.editor{border:2px solid #1768c4;border-radius:12px;padding:14px;margin-bottom:18px;scroll-margin-top:12px}.editor h3{margin:0 0 12px;font-size:15px;color:#1768c4}.bill-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 8px}.bill-heading h3{margin:0;font-size:16px}.bill-heading small{font-size:13px}.version{font-size:11px;opacity:.8}
-</style></head><body><header><div><strong>🛒 Bhai Bhai · Phone Sale</strong><div class="version">v1.3</div></div><button id="logout" class="hidden">Logout</button></header><main>
+#nonBarcodePanel{margin-top:12px;border-top:1px solid #dbe3eb;padding-top:12px}
+.nb-categories{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.nb-categories button{padding:9px;font-size:14px}
+.nb-categories button[aria-pressed="true"]{background:#1768c4;color:white}
+.nb-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nb-products button{text-align:left;overflow-wrap:anywhere}.nb-products b{display:block}.nb-products small{margin-top:4px}
+#nonBarcodeToggle{width:100%;margin-top:8px}#nbMore{width:100%;margin-top:10px}
+</style></head><body><header><div><strong>🛒 Bhai Bhai · Phone Sale</strong><div class="version">v1.4</div></div><button id="logout" class="hidden">Logout</button></header><main>
 <form id="login" class="card"><h2>Staff Login</h2><label>Username<input id="username" name="username" autocomplete="username" required autocapitalize="none"></label><label>Password<input id="password" name="password" type="password" autocomplete="current-password" required></label><label style="display:flex;align-items:center;gap:8px"><input id="rememberPhone" type="checkbox" checked style="width:auto;margin:0">এই ফোনে লগইন মনে রাখুন</label><button class="primary" type="submit">Login</button></form>
-<section id="app" class="hidden"><div class="card"><div class="row"><button id="scan" class="primary">📷 Scan Barcode</button><button id="refresh">Refresh Products</button></div><input id="search" placeholder="Barcode / পণ্যের নাম" autocomplete="off"><div id="results"></div></div><div class="card"><h2>Current Bill</h2><div id="lines"></div><label>Grand Total (৳)<input id="grand" type="number" min="0" step="0.01" inputmode="decimal"></label><button id="send" class="primary send">Send to POS →</button><p><small>POS থেকে বিল গ্রহণ করে Payment, Save ও Print করুন।</small></p></div></section><div id="msg" role="status"></div></main>
+<section id="app" class="hidden"><div class="card"><div class="row"><button id="scan" class="primary">📷 Scan Barcode</button><button id="refresh">Refresh Products</button></div><input id="search" placeholder="Barcode / পণ্যের নাম" autocomplete="off"><div id="results"></div><button type="button" id="nonBarcodeToggle" aria-expanded="false" aria-controls="nonBarcodePanel">বারকোড ছাড়া পণ্য ▾</button>
+<div id="nonBarcodePanel" class="hidden"><label>পণ্য খুঁজুন<input id="nbSearch" placeholder="নাম / কোম্পানি / সাইজ" autocomplete="off"></label><div id="nbCategories" class="nb-categories" aria-label="পণ্যের বিভাগ"></div><small id="nbCount" role="status"></small><div id="nbProducts" class="nb-products"></div><button id="nbMore" type="button" class="hidden">আরও পণ্য দেখুন</button><small>পণ্য চাপুন, তারপর Qty ও Rate ঠিক করুন। শুধু স্টকে থাকা পণ্য দেখানো হয়।</small></div></div><div class="card"><h2>Current Bill</h2><div id="lines"></div><label>Grand Total (৳)<input id="grand" type="number" min="0" step="0.01" inputmode="decimal"></label><button id="send" class="primary send">Send to POS →</button><p><small>POS থেকে বিল গ্রহণ করে Payment, Save ও Print করুন।</small></p></div></section><div id="msg" role="status"></div></main>
 <div id="cameraBox" class="hidden"><button id="closeCamera">✕ Close Scanner</button><div id="reader"></div><p>ক্যামেরা চালু না হলে Barcode বা নাম লিখে পণ্য নিন।</p></div>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script>
 const URL='https://rpyhkgwbhflwbjcsbpiw.supabase.co',KEY='sb_publishable_wsHzLIr68xt3pQHFIQEuEQ_ZALOHNBk',$=id=>document.getElementById(id);let token='',catalog=[],cart=[],requestId=null,busy=false,scanner=null,scanBusy=false,activeIndex=-1;
@@ -21,9 +27,68 @@ function draw(recalculate=true){
  if(recalculate)$('grand').value=total().toFixed(2);
 }
 function showEditor(){requestAnimationFrame(()=>$('itemEditor')?.scrollIntoView({block:'start',behavior:'smooth'}))}
-function add(code){if(busy)return;const x=catalog.find(x=>String(x.code)===String(code));if(!x){message('পণ্য পাওয়া যায়নি। Refresh Products চাপুন।');return}const existing=cart.find(y=>y.code===x.code);if(existing){existing.qty+=1;existing.total=Math.round(existing.qty*existing.price*(1-existing.discount/100)*100)/100;activeIndex=cart.indexOf(existing)}else{cart.push({...x,qty:1,price:+x.price||0,discount:0,total:Math.round((+x.price||0)*100)/100});activeIndex=cart.length-1}draw();$('search').value='';$('results').innerHTML='';message(x.item+' যোগ হয়েছে');showEditor()}
+function add(code){if(busy)return;const x=catalog.find(x=>String(x.code)===String(code));if(!x){message('পণ্য পাওয়া যায়নি। Refresh Products চাপুন।');return}const existing=cart.find(y=>y.code===x.code);const initialQty=Math.min(1,Number(x.current));if(!(initialQty>0)||(existing?Number(existing.qty)+1:initialQty)>Number(x.current)){message('পর্যাপ্ত Stock নেই। Qty কম হলে এডিট করে লিখুন।');return}if(existing){existing.qty+=1;existing.total=Math.round(existing.qty*existing.price*(1-existing.discount/100)*100)/100;activeIndex=cart.indexOf(existing)}else{cart.push({...x,qty:initialQty,price:+x.price||0,discount:0,total:Math.round(initialQty*(+x.price||0)*100)/100});activeIndex=cart.length-1}draw();$('search').value='';$('results').innerHTML='';message(x.item+' যোগ হয়েছে');showEditor()}
+const phoneCategories=[
+    ['রড',/rod|rebar|steel bar|রড/i],
+    ['পাইপ',/pipe|pvc|gi pipe|পাইপ/i],
+    ['তারকাটা / লোহা / স্ক্রু',/nail|perak|perek|screw|পেরেক|স্ক্রু/i],
+    ['Welding Rod / Disk',/welding[ -]?rod|disk|disc|ওয়েল্ডিং|ডিস্ক/i],
+    ['নাট-বোল্ট',/nut[ -]?bolt|nut|bolt|নাট|বোল্ট/i],
+    ['জিআই তার',/gi[ -]?wire|g\.i\.?[ -]?wire|জিআই[ -]?তার|জি আই[ -]?তার/i],
+    ['স্কয়ার বার',/square[ -]?bar|স্কয়ার[ -]?বার|স্কোয়ার[ -]?বার/i],
+    ['এঙ্গেল',/\bangle\b|এঙ্গেল|অ্যাঙ্গেল|এংগেল/i],
+    ['ব্র্যাকেট',/bracket|braket|ব্র্যাকেট/i],
+    ['Workshop',/shutter|rolling shutter|roller shutter|শাটার/i],
+    ['রিং',/\b(?:o[ -]?ring|ring|circlip|stirrup)\b|রিং/i],
+    ['চেইন/শিকল',/chain|shikol|sikol|শিকল|চেইন/i],
+    ['ক্ল্যাম্প',/clamp|door clamp|u[ -]?bolt|saddle|omega|hose clamp|conduit clamp|ক্ল্যাম্প/i],
+    ['রশি',/rope|রশি|দড়ি/i],
+    ['টেপ',/tape|টেপ|ফিতা|teflon|ptfe|masking|duct|bopp/i],
+    ['প্লাস্টিক',/plastic|polythene|foam|blankets?|প্লাস্টিক|পলিথিন/i],
+    ['Paper',/\bpaper\b|কাগজ/i],
+    ['শিট\/জালি',/sheet|mesh|net|jali|শিট|জালি/i],
+    ['সিমেন্ট',/cement|সিমেন্ট/i],
+    ['অন্যান্য',/.*/i]
+  ];
+let nbCategory='সব পণ্য',nbLimit=40;
+function nbStockItems(){
+ const seen=new Set();
+ return catalog.filter(x=>{
+   if(!x||!x.code||!(Number(x.current)>0))return false;
+   const key=JSON.stringify([String(x.item),x.unit,Number(x.price),Number(x.current)]);
+   if(seen.has(key))return false;seen.add(key);return true;
+ });
+}
+function nbMatchesCategory(x,category){
+ if(category==='সব পণ্য')return true;
+ const item=String(x.item||'');
+ if(category==='অন্যান্য')return !phoneCategories.slice(0,-1).some(c=>c[1].test(item));
+ return !!phoneCategories.find(c=>c[0]===category)?.[1].test(item);
+}
+function renderNonBarcode(){
+ const stock=nbStockItems(),categories=['সব পণ্য',...phoneCategories.filter(([name])=>stock.some(x=>nbMatchesCategory(x,name))).map(c=>c[0])];
+ if(!categories.includes(nbCategory))nbCategory='সব পণ্য';
+ $('nbCategories').innerHTML=categories.map((name,i)=>`<button type="button" data-nb-category="${i}" aria-pressed="${name===nbCategory}">${esc(name)}</button>`).join('');
+ $('nbCategories').onclick=e=>{const b=e.target.closest('[data-nb-category]');if(!b)return;nbCategory=categories[Number(b.dataset.nbCategory)]||'সব পণ্য';nbLimit=40;renderNonBarcode()};
+ const q=$('nbSearch').value.trim().toLowerCase();
+ const rows=stock.filter(x=>nbMatchesCategory(x,nbCategory)&&(!q||String(x.item||'').toLowerCase().includes(q)||String(x.code).toLowerCase().includes(q))).sort((a,b)=>String(a.item).localeCompare(String(b.item),'bn',{numeric:true}));
+ $('nbCount').textContent=rows.length+'টি পণ্য';
+ $('nbProducts').innerHTML=rows.length?rows.slice(0,nbLimit).map(x=>`<button type="button" data-nb-code="${esc(x.code)}"><b>${esc(x.item)}</b><small>৳${Number(x.price||0).toFixed(2)} / ${esc(x.unit||'PCS')} · Stock ${esc(x.current)}</small></button>`).join(''):'<p>এই বিভাগে পণ্য নেই। POS-এ Sync Products, তারপর এখানে Refresh Products চাপুন।</p>';
+ $('nbMore').classList.toggle('hidden',rows.length<=nbLimit);
+}
+$('nonBarcodeToggle').onclick=()=>{
+ const panel=$('nonBarcodePanel'),open=panel.classList.contains('hidden');
+ panel.classList.toggle('hidden',!open);$('nonBarcodeToggle').setAttribute('aria-expanded',String(open));
+ if(open){nbLimit=40;renderNonBarcode()}
+};
+$('nbSearch').oninput=()=>{nbLimit=40;renderNonBarcode()};
+$('nbMore').onclick=()=>{nbLimit+=40;renderNonBarcode()};
+$('nbProducts').onclick=e=>{
+ const b=e.target.closest('[data-nb-code]');if(!b||busy)return;
+ add(b.dataset.nbCode);$('nonBarcodePanel').classList.add('hidden');$('nonBarcodeToggle').setAttribute('aria-expanded','false');
+};
 function search(){const q=$('search').value.trim().toLowerCase();$('results').innerHTML=q?catalog.filter(x=>String(x.code).toLowerCase().includes(q)||String(x.item).toLowerCase().includes(q)).slice(0,25).map(x=>`<button data-code="${esc(x.code)}"><b>${esc(x.item)}</b><small>${esc(x.code)} · ৳${Number(x.price).toFixed(2)} / ${esc(x.unit)} · Stock ${x.current}</small></button>`).join(''):''}
-async function load(){catalog=await rpc('catalog');keepRememberedLogin();$('login').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');message(catalog.length?'পণ্য প্রস্তুত।':'POS-এ Phone Sale খুলে Sync Products চাপুন।')}
+async function load(){catalog=await rpc('catalog');keepRememberedLogin();renderNonBarcode();$('login').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');message(catalog.length?'পণ্য প্রস্তুত।':'POS-এ Phone Sale খুলে Sync Products চাপুন।')}
 const PHONE_REMEMBER='bbbm_phone_remember_v2',PHONE_SESSION='bbbm_phone_token';
 function readPhoneLogin(){
  try{const saved=JSON.parse(localStorage.getItem(PHONE_REMEMBER)||'null');
