@@ -1227,7 +1227,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 
             <div class="dashboard-privacy-bar">
   <button type="button" id="posUpdateBtn" class="btn gray pos-update-btn">🔄 POS Update</button>
-  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.70</span>
+  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.71</span>
   <span id="offlineSyncBadge" class="offline-sync-badge">✅ Synced</span>
   <button type="button" id="dashDarkModeBtn" class="btn gray dash-dark-mode-btn">🌙 Dark Mode</button>
   <button type="button" id="dashShowValuesBtn" class="btn gray dash-show-values-btn">👁 Show Values (5s)</button>
@@ -2898,8 +2898,9 @@ function groupCollectionReceipts(rows){
 function creditCollectionIdentityIsClear(bills,all){
  const keys=new Set(bills.map(creditCustomerKey));
  const billNos=new Set(bills.map(b=>String(b.billNo)));
- const names=new Set(all.filter(b=>b.paymentMethod==='Credit'&&keys.has(creditCustomerKey(b))).map(b=>String(b.creditName||'').trim().replace(/\s+/g,' ').toLowerCase()).filter(Boolean));
- return keys.size===1&&!keys.has('n:')&&names.size<=1&&all.every(b=>!billNos.has(String(b.billNo))||(b.paymentMethod==='Credit'&&keys.has(creditCustomerKey(b))));
+ // Customer identity follows creditCustomerKey: phone when present, otherwise name.
+ // A display-name variation on the same phone must not block collection.
+ return keys.size===1&&!keys.has('n:')&&all.every(b=>!billNos.has(String(b.billNo))||(b.paymentMethod==='Credit'&&keys.has(creditCustomerKey(b))));
 }
 let collectionHistoryReceipts=[];
 let creditDetailPrintKey=null;
@@ -6352,7 +6353,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.70';
+  const POS_VERSION='POS Safe v8.71';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
