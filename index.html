@@ -1227,7 +1227,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 
             <div class="dashboard-privacy-bar">
   <button type="button" id="posUpdateBtn" class="btn gray pos-update-btn">🔄 POS Update</button>
-  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.73</span>
+  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.74</span>
   <span id="offlineSyncBadge" class="offline-sync-badge">✅ Synced</span>
   <button type="button" id="dashDarkModeBtn" class="btn gray dash-dark-mode-btn">🌙 Dark Mode</button>
   <button type="button" id="dashShowValuesBtn" class="btn gray dash-show-values-btn">👁 Show Values (5s)</button>
@@ -1336,7 +1336,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
               </form>
               <div id="pScannerBox" class="scanner-box hidden"><div class="scanner-title"><strong>Purchase Barcode Scanner</strong><button class="btn gray smallbtn" type="button" id="pStopScan">Close</button></div><div class="scan-tools"><span id="pScanStatus" class="scan-status">Point the full barcode at the camera.</span><button type="button" id="pZoom1">1×</button><button type="button" id="pZoom15">1.5×</button><button type="button" id="pZoom2">2×</button><button type="button" id="pTorch">Torch</button><label class="photo-scan-label">📷 Photo Scan<input id="pPhotoScan" type="file" accept="image/*" capture="environment"></label></div><div id="pReader" class="scanner-reader"></div></div>
             </div>
-            <div class="card history-card"><div class="panel-head"><h3>Purchase History</h3><button type="button" class="btn primary" id="purchaseHistoryBarcodePrint" style="margin-left:auto">🖨️ Barcode Print</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Item</th><th>Barcode</th><th>Qty</th><th>Unit</th><th>Total</th><th>By</th><th>Barcode Print</th></tr></thead><tbody id="purchaseRows"></tbody></table></div></div>
+            <div class="card history-card"><div class="panel-head"><h3>Purchase History</h3><button type="button" class="btn primary" id="purchaseHistoryBarcodePrint" style="margin-left:auto">🖨️ Barcode Print</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Item</th><th>Barcode</th><th>Qty</th><th>Unit</th><th>Purchase Rate</th><th>Total</th><th>By</th><th>Barcode Print</th></tr></thead><tbody id="purchaseRows"></tbody></table></div></div>
           </section>
 
           
@@ -2138,7 +2138,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
 <label for="stockUnitInput">Unit</label><select id="stockUnitInput" style="width:100%;margin:10px 0"><option value="PCS">PCS</option><option value="KG">KG</option><option value="Gram">Gram</option><option value="Bag">Bag</option><option value="CFT">CFT</option><option value="Feet">Feet</option><option value="Meter">Meter</option><option value="ROLL">ROLL</option></select><p class="muted">শুধু Unit-এর ভুল সংশোধন: Quantity ও দাম একই থাকবে। আগের বিলের Unit বদলাবে না।</p>
 <p id="stockNameError" role="alert" style="color:#b91c1c"></p>
 <button id="stockNameSave" type="submit" class="btn primary">Save Changes</button> <button id="stockNameCancel" type="button" class="btn gray">Cancel</button>
-</form><div class="card history-card"><div class="table-wrap"><table><thead><tr><th>SL</th><th>Item</th><th>Barcode</th><th>Unit</th><th>Purchased</th><th>Sold</th><th>Current</th><th>Selling Rate</th><th>Stock Value</th></tr></thead><tbody id="stockRows"></tbody></table></div></div>
+</form><div class="card history-card"><div class="table-wrap"><table><thead><tr><th>SL</th><th>Item</th><th>Barcode</th><th>Unit</th><th>Last 3 Purchases / শেষ ৩ বার</th><th>Sold</th><th>Current</th><th>Selling Rate</th><th>Stock Value</th></tr></thead><tbody id="stockRows"></tbody></table></div></div>
           </section>
         </div>
       </main>
@@ -2785,8 +2785,19 @@ function combineCableStock(map){
  Object.entries(aliases).forEach(([alias,code])=>Object.defineProperty(result,alias,{value:result[code],enumerable:false}));return result;
 }
 window.bbbmCableCatalog=cableCatalog;
+function latestPurchaseBatches(row,limit=3){
+ return (row.purchaseBatches||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))||Number(b.id||0)-Number(a.id||0)).slice(0,limit);
+}
+function lastPurchaseRate(row){
+ const batch=latestPurchaseBatches(row,1)[0],raw=batch?.price;
+ return raw!=null&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null;
+}
+function inventoryPurchaseHistoryHtml(row){
+ const batches=latestPurchaseBatches(row);
+ return batches.length?batches.map(b=>'<div style="margin:4px 0"><b>'+fmtQty(b.qty)+' '+bbbmEscapeStockName(b.unit||row.unit||'PCS')+'</b><small style="display:block">'+bbbmEscapeStockName(b.date||'—')+(b.openingStock?' · Opening Stock':'')+'</small></div>').join(''):'—';
+}
 function stockMap(){
- let m={}; db.purchases.forEach(p=>{if(!m[p.barcode])m[p.barcode]={item:p.item,barcode:p.barcode,unit:p.unit||unitFor(p.barcode),purchased:0,sold:0,cost:0,purchaseBatches:[]};m[p.barcode].purchased+=+p.qty;m[p.barcode]._costCents=(m[p.barcode]._costCents||0n)+purchaseMoneyCents(p.totalExact??p.total);m[p.barcode].item=p.item;m[p.barcode].unit=p.unit||m[p.barcode].unit||unitFor(p.barcode);m[p.barcode].purchaseBatches.push({qty:+p.qty||0,unit:p.unit||m[p.barcode].unit||unitFor(p.barcode),date:p.date||''})});
+ let m={}; db.purchases.forEach(p=>{if(!m[p.barcode])m[p.barcode]={item:p.item,barcode:p.barcode,unit:p.unit||unitFor(p.barcode),purchased:0,sold:0,cost:0,purchaseBatches:[]};m[p.barcode].purchased+=+p.qty;m[p.barcode]._costCents=(m[p.barcode]._costCents||0n)+purchaseMoneyCents(p.totalExact??p.total);m[p.barcode].item=p.item;m[p.barcode].unit=p.unit||m[p.barcode].unit||unitFor(p.barcode);m[p.barcode].purchaseBatches.push({qty:+p.qty||0,unit:p.unit||m[p.barcode].unit||unitFor(p.barcode),date:p.date||'',createdAt:p.createdAt||'',id:p.id??null,price:p.price,openingStock:!!p.openingStock})});
  (db.purchaseReturns||[]).forEach(r=>{if(m[r.barcode]){m[r.barcode].purchased-=+r.qty||0;m[r.barcode]._costCents=(m[r.barcode]._costCents||0n)-purchaseMoneyCents(r.totalExact??r.total)}});
  db.sales.forEach(s=>{if(!m[s.barcode])m[s.barcode]={item:s.item,barcode:s.barcode,unit:s.unit||unitFor(s.barcode),purchased:0,sold:0,cost:0,purchaseBatches:[]};m[s.barcode].sold+=+s.qty});
  (db.returns||[]).forEach(r=>{if(m[r.barcode])m[r.barcode].sold-=+r.qty});
@@ -3028,7 +3039,7 @@ function render(){
  let cogs=0;db.sales.forEach(s=>{let x=m[s.barcode];if(x)cogs+=+s.qty*x.avg});
  $('mPurchase').textContent=money(tp);$('mSales').textContent=money(ts);$('mStock').textContent=fmtQty(cs);$('mStockValue').textContent=money(sv);$('mTodaySales').textContent=money(tds);$('mTodayPurchase').textContent=money(tdp);$('mLow').textContent=vals.filter(x=>x.current<=5).length;$('mProfit').textContent=money(ts-cogs);
  const netPurchaseRows=purchaseAccounting(db.purchases,db.purchaseReturns).remaining;
- $('purchaseRows').innerHTML=netPurchaseRows.length?netPurchaseRows.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${p.item}</td><td>${p.barcode}</td><td>${fmtQty(p.qty)}</td><td><span class="unit-badge">${p.unit||unitFor(p.barcode)}</span></td><td>${money(p.total)}</td><td>${p.by}</td><td><button type="button" class="btn primary smallbtn" data-history-barcode-print="1" data-item="${encodeURIComponent(p.item||'')}" data-barcode="${encodeURIComponent(p.barcode||'')}">🖨️ Print</button></td></tr>`).join(''):'<tr><td colspan="8">No purchase yet.</td></tr>';
+ $('purchaseRows').innerHTML=netPurchaseRows.length?netPurchaseRows.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${p.item}</td><td>${p.barcode}</td><td>${fmtQty(p.qty)}</td><td><span class="unit-badge">${p.unit||unitFor(p.barcode)}</span></td><td>${money(p.price)}</td><td>${money(p.total)}</td><td>${p.by}</td><td><button type="button" class="btn primary smallbtn" data-history-barcode-print="1" data-item="${encodeURIComponent(p.item||'')}" data-barcode="${encodeURIComponent(p.barcode||'')}">🖨️ Print</button></td></tr>`).join(''):'<tr><td colspan="9">No purchase yet.</td></tr>';
  const opening=openingPurchases(); if($('openingStockRows'))$('openingStockRows').innerHTML=opening.length?opening.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${p.item}</td><td>${p.barcode}</td><td>${fmtQty(p.qty)}</td><td><span class="unit-badge">${p.unit||unitFor(p.barcode)}</span></td><td>${money(p.total)}</td><td>${String(p.by||'').replace('OPENING STOCK • ','')}</td><td><button type="button" class="btn primary smallbtn" data-history-barcode-print="1" data-item="${encodeURIComponent(p.item||'')}" data-barcode="${encodeURIComponent(p.barcode||'')}">🖨️ Print</button></td></tr>`).join(''):'<tr><td colspan="8">No opening stock yet.</td></tr>'; if($('openingStockCount'))$('openingStockCount').textContent=opening.length+' items';
  renderSalesBillHistory();
  const collections=collectionHistoryReceipts=groupCollectionReceipts(db.collections||[]).reverse(),escCollection=openingCreditEscape;
@@ -3055,11 +3066,11 @@ function render(){
 <td>${bbbmEscapeStockName(x.item)}<br><button type="button" class="btn smallbtn stock-name-edit" data-name-code="${encodeURIComponent(x.barcode)}">✏️ Edit Name / Unit</button></td>
 <td>${x.barcode}</td>
 <td><span class="unit-badge">${x.unit||'PCS'}</span></td>
-<td>${fmtQty(x.purchased)} ${x.unit||'PCS'}</td>
+<td>${inventoryPurchaseHistoryHtml(x)}</td>
 <td>${fmtQty(x.sold)} ${x.unit||'PCS'}</td>
 <td><b>${fmtQty(x.current)} ${x.unit||'PCS'}</b></td>
 <td><div class="stock-rate-cell"><button type="button" class="stock-rate-edit" data-rate-code="${x.barcode}" data-rate-item="${String(x.item||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">✏️ Edit</button><small class="current-selling-rate">Current: ${sr!=null&&sr!==''?money(sr):'Not set'}</small></div></td>
-<td><b>${money(x.value)}</b><small class="stock-value-qty">${fmtQty(x.current)} ${x.unit||'PCS'} in stock</small><small class="stock-purchase-rate">Purchase Rate: ${money(x.avg)} / ${x.unit||'PCS'}</small><small class="stock-bought-qty">Bought: ${fmtQty(x.purchased)} ${x.unit||'PCS'}</small><small class="stock-batch-qty">${(x.purchaseBatches||[]).length?'Purchase qty: '+(x.purchaseBatches||[]).slice(-4).map(b=>fmtQty(b.qty)+' '+(b.unit||x.unit||'PCS')).join(' • '):''}</small></td>
+<td><b>${money(x.value)}</b><small class="stock-value-qty">${fmtQty(x.current)} ${x.unit||'PCS'} in stock</small><small class="stock-purchase-rate">Last Purchase Rate: ${lastPurchaseRate(x)==null?'—':money(lastPurchaseRate(x))} / ${x.unit||'PCS'}</small></td>
 </tr>`}).join(''):'<tr><td colspan="9">No stock yet.</td></tr>';
 document.querySelectorAll('.stock-rate-edit').forEach(btn=>btn.onclick=()=>editStockSellingRate(btn.dataset.rateCode,btn.dataset.rateItem));
 if(typeof window.__bbbmApplyInventorySearch==='function')window.__bbbmApplyInventorySearch();
@@ -4873,6 +4884,12 @@ function attachReviewSnapshots(items,date){
   item.reviewSnapshot={v:1,cost:past.cost,fixed,source:date===today()?'sale':'history'};
  }
 }
+function reviewBillNumberOrder(a,b){
+ const aa=String(a.rows[0]?.billNo||''),bb=String(b.rows[0]?.billNo||'');
+ if(/^\d+$/.test(aa)&&/^\d+$/.test(bb)&&aa!==bb)return BigInt(aa)>BigInt(bb)?-1:1;
+ const stamp=rows=>String(rows[0]?.date||'')+' '+String(rows[0]?.saleTime||'');
+ return stamp(b.rows).localeCompare(stamp(a.rows))||bb.localeCompare(aa,undefined,{numeric:true});
+}
 function buildReviewBillData(groups,stock,purchases,getMeta,returns=[]){
  const historical=historicalReviewLookup(purchases,returns);
  const unknownRateCodes=new Set();let unknownCostLines=0,unitMismatchLines=0,historicalLines=0;
@@ -4898,7 +4915,7 @@ function buildReviewBillData(groups,stock,purchases,getMeta,returns=[]){
   });
   bills.push({rows,lines,higher,sales,cost,completeCost,profit:sales-cost,extra:higher.reduce((n,x)=>n+x.extra,0)});
  });
- return {loss:bills.filter(b=>b.completeCost&&Math.round(b.profit*100)<0).sort((a,b)=>a.profit-b.profit),higher:bills.filter(b=>b.higher.length).sort((a,b)=>b.extra-a.extra),billCount:bills.length,unknownCostLines,unknownRateCount:unknownRateCodes.size,unitMismatchLines,historicalLines};
+ return {loss:bills.filter(b=>b.completeCost&&Math.round(b.profit*100)<0).sort(reviewBillNumberOrder),higher:bills.filter(b=>b.higher.length).sort(reviewBillNumberOrder),billCount:bills.length,unknownCostLines,unknownRateCount:unknownRateCodes.size,unitMismatchLines,historicalLines};
 }
 function renderReviewBills(){
  const data=buildReviewBillData(allBillTransactions(),stockMap(),db.purchases,metaFor,db.purchaseReturns),q=$('reviewBillSearch').value.trim().toLowerCase();
@@ -6078,11 +6095,11 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 <td>${bbbmEscapeStockName(x.item)}<br><button type="button" class="btn smallbtn stock-name-edit" data-name-code="${encodeURIComponent(x.barcode)}">✏️ Edit Name / Unit</button></td>
 <td>${x.barcode}</td>
 <td><span class="unit-badge">${x.unit||'PCS'}</span></td>
-<td>${fmtFn(x.purchased)} ${x.unit||'PCS'}</td>
+<td>${inventoryPurchaseHistoryHtml(x)}</td>
 <td>${fmtFn(x.sold)} ${x.unit||'PCS'}</td>
 <td><b>${fmtFn(x.current)} ${x.unit||'PCS'}</b></td>
 <td><div class="stock-rate-cell"><button type="button" class="stock-rate-edit" data-rate-code="${x.barcode}" data-rate-item="${itemSafe}">✏️ Edit</button><small class="current-selling-rate">Current: ${sr!=null&&sr!==''?moneyFn(sr):'Not set'}</small></div></td>
-<td><b>${moneyFn(x.value)}</b><small class="stock-value-qty">${fmtFn(x.current)} ${x.unit||'PCS'} in stock</small><small class="stock-purchase-rate">Purchase Rate: ${moneyFn(x.avg)} / ${x.unit||'PCS'}</small><small class="stock-bought-qty">Bought: ${fmtFn(x.purchased)} ${x.unit||'PCS'}</small><small class="stock-batch-qty">${(x.purchaseBatches||[]).length?'Purchase qty: '+(x.purchaseBatches||[]).slice(-4).map(b=>fmtFn(b.qty)+' '+(b.unit||x.unit||'PCS')).join(' • '):''}</small></td>
+<td><b>${moneyFn(x.value)}</b><small class="stock-value-qty">${fmtFn(x.current)} ${x.unit||'PCS'} in stock</small><small class="stock-purchase-rate">Last Purchase Rate: ${lastPurchaseRate(x)==null?'—':moneyFn(lastPurchaseRate(x))} / ${x.unit||'PCS'}</small></td>
 </tr>`;
  }
 
@@ -6418,7 +6435,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.73';
+  const POS_VERSION='POS Safe v8.74';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
