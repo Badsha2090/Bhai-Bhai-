@@ -1227,7 +1227,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 
             <div class="dashboard-privacy-bar">
   <button type="button" id="posUpdateBtn" class="btn gray pos-update-btn">🔄 POS Update</button>
-  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.75</span>
+  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.76</span>
   <span id="offlineSyncBadge" class="offline-sync-badge">✅ Synced</span>
   <button type="button" id="dashDarkModeBtn" class="btn gray dash-dark-mode-btn">🌙 Dark Mode</button>
   <button type="button" id="dashShowValuesBtn" class="btn gray dash-show-values-btn">👁 Show Values (5s)</button>
@@ -1888,7 +1888,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
   <div class="stat-card"><div><span>Sales Return</span><strong id="repReturn">৳0</strong></div></div>
   <div class="stat-card"><div><span>Cash In</span><strong id="repCashIn">৳0</strong></div></div>
   <div class="stat-card"><div><span>Net Cash Movement</span><strong id="repNetCash">৳0</strong></div></div>
-  <div class="stat-card"><div><span id="repTotalCashLabel">💵 Total Cash / দিনের শেষের নগদ ব্যালেন্স</span><strong id="repTotalCash">৳0</strong><small id="repTotalCashBasis" style="display:block;margin-top:6px">নির্বাচিত দিনের শেষ পর্যন্ত Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return)</small></div></div>
+  <div class="stat-card"><div><span id="repTotalCashLabel">💵 Total Cash / দিনের শেষের নগদ ব্যালেন্স</span><strong id="repTotalCash">৳0</strong><small id="repTotalCashBasis" style="display:block;margin-top:6px">নির্বাচিত দিনের শেষ পর্যন্ত Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return) + Cash সমন্বয়</small></div></div>
  </div>
 </div></div>
 </section>
@@ -2018,6 +2018,20 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
     <div><h2>💳 Accounts</h2><p>Cash, credit, purchase and expense হিসাব এক জায়গায়।</p></div>
   </div>
 
+  <div class="card accounts-stats" style="padding:18px;margin-bottom:16px" id="accBkashCard">
+    <h3>bKash লাভ / মোট টাকা মিলিয়ে হিসাব</h3>
+    <div class="row" style="flex-wrap:wrap;gap:12px">
+      <label>লাভের মাস<input id="bkProfitMonth" type="month"></label>
+      <label>দোকানে এখন সব মিলিয়ে মোট টাকা (৳)<input id="bkCountedTotal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="উদাহরণ: 443752"></label>
+    </div>
+    <p class="muted">শুধু নতুন বাড়তি টাকা লাভ হিসেবে যোগ হবে; আগের যোগ করা লাভ দ্বিতীয়বার যোগ হবে না। আগে Sale, Purchase, Expense ও জমার সব এন্ট্রি মিলিয়ে নিন। এই এন্ট্রি Sales বা Invest নয়। Cash-এ সমন্বয় হবে।</p>
+    <button type="button" class="btn primary" id="bkPreviewBtn">হিসাব দেখুন</button>
+    <button type="button" class="btn primary hidden" id="bkSaveBtn">Save bKash Profit</button>
+    <p id="bkPreviewText" role="status" style="white-space:pre-line"></p>
+    <div class="stat-card"><div><span>নির্বাচিত মাসের bKash লাভ</span><strong id="bkMonthTotal">—</strong></div></div>
+    <p id="bkLastCheck" class="muted"></p>
+    <details><summary style="cursor:pointer;font-weight:bold">bKash লাভের History</summary><div style="overflow:auto"><table style="width:100%"><thead><tr><th>এন্ট্রির দিন</th><th>আপনার মোট টাকা</th><th>আগের System Cash</th><th>নতুন লাভ / সংশোধন</th></tr></thead><tbody id="bkHistoryRows"></tbody></table></div></details>
+  </div>
   <details class="card accounts-stats" id="accountsReportPanel" style="padding:18px;margin-bottom:16px">
     <summary style="cursor:pointer;font-weight:800;font-size:18px">📊 Report দেখুন · Daily / Monthly</summary>
     <div id="accountsReportHost" style="margin-top:16px"></div>
@@ -2041,7 +2055,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
     <div class="stats-grid">
       <div class="stat-card"><div><span>Total Expense</span><strong id="accPeriodExpense">—</strong></div></div>
       <div class="stat-card"><div><span>Total Purchase (Return বাদে)</span><strong id="accPeriodPurchase">—</strong></div></div>
-      <div class="stat-card"><div><span>Total Profit / মোট লাভ</span><strong id="accPeriodProfit">—</strong><small id="accPeriodNet" style="display:block"></small></div></div>
+      <div class="stat-card"><div><span>Sales Profit / বিক্রির লাভ</span><strong id="accPeriodProfit">—</strong><small id="accPeriodNet" style="display:block"></small></div></div>
     </div>
     <p class="muted">মোট লাভ = বিক্রয়মূল্য − পণ্যের বর্তমান গড় ক্রয়মূল্য (Dashboard-এর একই হিসাব)। নিচে খরচ বাদে লাভ দেখানো হয়।</p>
   </div>
@@ -2307,14 +2321,15 @@ async function loadAllCloudRows(table){
  }
 }
 async function loadCloudData(){
-  const [pr,sr,rr,er,cr,prr]=await Promise.all([
+  const [pr,sr,rr,er,cr,prr,,br]=await Promise.all([
     loadAllCloudRows('bbbm_purchases'),
     loadAllCloudRows('bbbm_sales'),
     loadAllCloudRows('bbbm_sales_returns'),
     loadAllCloudRows('bbbm_expenses'),
     loadAllCloudRows('bbbm_credit_collections'),
     loadAllCloudRows('bbbm_purchase_returns'),
-    loadCashFunding()
+    loadCashFunding(),
+    loadAllCloudRows('bbbm_bkash_profit')
   ]);
   if(pr.error)throw pr.error;if(sr.error)throw sr.error;if(prr.error)throw prr.error;
   openingCredits=(sr.data||[]).filter(x=>x.barcode==='__OPENING_CREDIT__').map(x=>({id:x.id,userId:x.user_id,listPrice:+x.total,discountPct:+x.discount_pct||0,item:'Previous Due',barcode:x.barcode,qty:1,price:+x.total,total:+x.total,date:x.sale_date,by:x.by_name,unit:'PCS',paymentMethod:'Credit',creditName:x.credit_name||'',creditPhone:x.credit_phone||'',billNo:x.invoice_no||x.bill_no||'',saleTime:x.sale_time||''}));
@@ -2324,6 +2339,7 @@ async function loadCloudData(){
     returns:(rr.data||[]).map(x=>({id:x.id,userId:x.user_id,billNo:x.sale_bill_no||'',item:x.item,barcode:x.barcode,qty:+x.qty,unit:x.unit||'PCS',rate:+x.rate,refund:+x.refund_amount,paymentMethod:x.payment_method||'',reason:x.reason||'',date:x.return_date,by:x.by_name})),
     expenses:(er.data||[]).map(x=>({id:x.id,category:x.category,amount:+x.amount,date:x.expense_date,note:x.note||'',by:x.by_name||''})),
     collections:(cr.data||[]).map(x=>({id:x.id,billNo:x.sale_bill_no||'',customerName:x.customer_name||'',customerPhone:x.customer_phone||'',amount:+x.amount,paymentMethod:x.payment_method||'Cash',date:x.collection_date,note:x.note||'',by:x.by_name||''})),
+    bkashIncome:normalizeBkashRows(br.data),
     purchaseReturns:(prr.data||[]).map(x=>({id:x.id,item:x.item,barcode:x.barcode,qty:+x.qty,price:+x.price,total:+x.total,totalExact:String(x.total),date:x.return_date,createdAt:x.created_at,by:x.by_name||'',unit:x.unit||'PCS'}))
   };
   // Keep any manually edited Selling Rate. Cloud purchase history must not
@@ -3657,14 +3673,14 @@ function reportCashCutoff(){
  return new Date(Date.UTC(year,number,0)).toISOString().slice(0,10);
 }
 function reportCashThroughDate(data,cutoff,opening=accOpeningMap(),added=accAddedMap()){
- if(opening==null||added==null)return null;
+ if(opening==null||added==null||!Array.isArray(data.bkashIncome))return null;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(cutoff))return null;
  const through=date=>{const key=String(date||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(key)&&key<=cutoff};
  const cash=row=>(row.paymentMethod||'Cash')==='Cash';
  const sum=(rows,field,filter=()=>true)=>(rows||[]).filter(row=>through(row.date)&&filter(row)).reduce((n,row)=>n+purchaseMoneyCents(row[field]),0n);
  const purchases=purchaseAccounting(data.purchases,data.purchaseReturns).entries.filter(row=>through(row.date)).reduce((n,row)=>n+row.cents,0n);
  const cashFunding=[opening,added].reduce((n,map)=>n+Object.entries(map||{}).filter(([date])=>through(date)).reduce((a,[,amount])=>a+purchaseMoneyCents(amount),0n),0n);
- return Number(cashFunding+sum(data.sales,'total',cash)+sum(data.collections,'amount',cash)-sum(data.returns,'refund',cash)-sum(data.expenses,'amount')-purchases)/100;
+ return Number(cashFunding+sum(data.sales,'total',cash)+sum(data.collections,'amount',cash)-sum(data.returns,'refund',cash)-sum(data.expenses,'amount')-purchases+sum(data.bkashIncome,'amount'))/100;
 }
 function renderReport(){
  if(!$('reportType'))return;
@@ -3682,7 +3698,7 @@ function renderReport(){
  const cutoff=reportCashCutoff(),cashAsOf=reportCashThroughDate(db,cutoff);
  $('repTotalCash').textContent=cashAsOf==null?'—':money(cashAsOf);
  $('repTotalCashLabel').textContent='💵 Total Cash / '+($('reportType').value==='daily'?'দিনের শেষের':'মাসের শেষের')+' নগদ ব্যালেন্স';
- $('repTotalCashBasis').textContent=cashAsOf==null?cashCloudMessage:(cutoff?cutoff+' দিনের শেষ পর্যন্ত':'তারিখ নির্বাচন করুন।')+(cutoff?' Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return)':'');
+ $('repTotalCashBasis').textContent=cashAsOf==null?cashCloudMessage:(cutoff?cutoff+' দিনের শেষ পর্যন্ত':'তারিখ নির্বাচন করুন।')+(cutoff?' Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return) + Cash সমন্বয়':'');
  if(cashAsOf!=null)$('repTotalCashBasis').textContent+=' · '+cashCloudMessage;
 }
 $('reportDate').value=today();$('reportMonth').value=today().slice(0,7);
@@ -4557,7 +4573,7 @@ async function goTab(tab){
  if(tab==='accounts' && !askSecureCode('Accounts'))return;
  if(tab==='settings' && !askSecureCode('Settings'))return;
  await stopScanner();
- if(tab==='accounts'||tab==='reports'){placeSharedReport(tab);await loadCashFunding();renderReport()}
+ if(tab==='accounts'||tab==='reports'){placeSharedReport(tab);await loadCashFunding();await loadBkashProfit();renderReport()}
  if(tab!=='creditcustomers'){
    const d=$('creditCustomerDetailView'),l=$('creditCustomerListView');
    if(d)d.classList.add('hidden');if(l)l.classList.remove('hidden');
@@ -4935,6 +4951,65 @@ $('reviewBackBtn').onclick=()=>goTab('dashboard');
 $('reviewRecalculateBtn').onclick=async()=>{await loadReviewDismissals();renderReviewBills()};
 $('reviewBillSearch').addEventListener('input',renderReviewBills);
 
+// bKash reconciliation is displayed only inside the PIN-protected Accounts section.
+let bkashPreview=null,bkashBusy=false;
+function normalizeBkashRows(rows){return (rows||[]).map(r=>({id:r.id,month:r.profit_month,date:r.cash_date,amount:Number(r.amount),counted:Number(r.counted_total),previous:Number(r.previous_cash),createdAt:r.created_at}))}
+async function loadBkashProfit(){try{const r=await loadAllCloudRows('bbbm_bkash_profit');db.bkashIncome=normalizeBkashRows(r.data)}catch(e){db.bkashIncome=null;$('bkPreviewText').textContent='Cloud-এর সর্বশেষ লাভের হিসাব পাওয়া যায়নি। আবার হিসাব দেখুন চাপুন।'}}
+function bkashPendingKey(){return 'bbbm_bkash_pending_v1_'+String(currentUser?.id||'')}
+function readBkashPending(){try{return JSON.parse(localStorage.getItem(bkashPendingKey())||'null')}catch(_){return null}}
+function bkashMonthCents(rows,month){return (rows||[]).filter(r=>r.month===month).reduce((n,r)=>n+purchaseMoneyCents(r.amount),0n)}
+function bkashCountDifference(actual,system){return Number(purchaseMoneyCents(actual)-purchaseMoneyCents(system))/100}
+function renderBkashAccount(){
+ const month=$('bkProfitMonth').value,rows=db.bkashIncome;
+ $('bkMonthTotal').textContent=Array.isArray(rows)?accMoney(Number(bkashMonthCents(rows,month))/100):'—';
+ const history=(rows||[]).filter(r=>r.month===month).slice().reverse();
+ $('bkHistoryRows').innerHTML=history.length?history.map(r=>'<tr><td>'+openingCreditEscape(r.date)+'</td><td>'+accMoney(r.counted)+'</td><td>'+accMoney(r.previous)+'</td><td>'+accMoney(r.amount)+'</td></tr>').join(''):'<tr><td colspan="4">এই মাসে এখনো কোনো এন্ট্রি নেই।</td></tr>';
+ const last=(rows||[]).slice(-1)[0];
+ $('bkLastCheck').textContent=last?'সর্বশেষ মিলানো: '+last.date+' · মোট টাকা '+accMoney(last.counted)+' · তখন যোগ / সংশোধন '+accMoney(last.amount):'এখনো মোট টাকা মিলিয়ে লাভ সেভ করা হয়নি।';
+ const pending=readBkashPending();$('bkSaveBtn').classList.toggle('hidden',!bkashPreview&&!pending);
+ $('bkSaveBtn').textContent=pending?'আগের Save যাচাই / Retry':'Save bKash Profit';
+ if(pending&&!bkashBusy)$('bkPreviewText').textContent='আগের Save নিশ্চিত করা বাকি আছে। আগে Save যাচাই / Retry চাপুন। নতুন করে যোগ করবেন না।';
+ ['bkPreviewBtn','bkSaveBtn','bkCountedTotal','bkProfitMonth'].forEach(id=>$(id).disabled=bkashBusy||((id==='bkCountedTotal'||id==='bkProfitMonth'||id==='bkPreviewBtn')&&!!pending));
+}
+async function bkashRpc(action,payload={}){const r=await cloud.rpc('bbbm_bkash_reconcile',{p_action:action,p_payload:payload});if(r.error)throw r.error;return r.data}
+function invalidateBkashPreview(){bkashPreview=null;$('bkPreviewText').textContent='';renderBkashAccount()}
+$('bkProfitMonth').value=today().slice(0,7);
+$('bkProfitMonth').onchange=invalidateBkashPreview;$('bkCountedTotal').oninput=invalidateBkashPreview;
+$('bkPreviewBtn').onclick=async()=>{
+ if(bkashBusy||readBkashPending())return;
+ const raw=$('bkCountedTotal').value.trim(),actual=Number(raw),month=$('bkProfitMonth').value;
+ if(!raw||!Number.isFinite(actual)||actual<0||!Number.isSafeInteger(Math.round(actual*100))||Math.abs(actual*100-Math.round(actual*100))>0.000001||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>today().slice(0,7)){alert('সঠিক মোট টাকা ও লাভের মাস দিন।');return}
+ bkashBusy=true;bkashPreview=null;renderBkashAccount();
+ try{
+  if(pendingSyncCount())await syncPendingNow();
+  if(pendingSyncCount())throw Error('Offline Sale / Purchase Sync বাকি আছে। আগে Sync শেষ করুন।');
+  const before=await bkashRpc('state');await loadCloudData();await cashAccountRpc('get');const after=await bkashRpc('state');
+  if(before.fingerprint!==after.fingerprint||pendingSyncCount())throw Error('হিসাব বদলেছে। আবার হিসাব দেখুন চাপুন।');
+  const system=reportCashThroughDate(db,after.date);if(system==null)throw Error('Cloud cash পাওয়া যায়নি।');
+  const amount=bkashCountDifference(actual,system),monthProfit=Number(bkashMonthCents(db.bkashIncome,month))/100;
+  if(amount<0&&Math.round((monthProfit+amount)*100)<0)throw Error('আপনার মোট টাকা System Cash-এর চেয়ে কম। এই ঘাটতিকে বিকাশের লাভ ধরা যাবে না; এন্ট্রিগুলো মিলিয়ে নিন।');
+  if(amount!==0)bkashPreview={id:crypto.randomUUID(),profit_month:month,cash_date:after.date,counted_total:actual,previous_cash:system,fingerprint:after.fingerprint};
+  $('bkPreviewText').textContent='আপনার মোট টাকা: '+accMoney(actual)+'\nSystem Cash (আগের bKash লাভসহ): '+accMoney(system)+'\nএইবার '+(amount<0?'লাভ কমানোর সংশোধন: ':'নতুন bKash লাভ: ')+accMoney(amount)+(amount===0?'\nনতুন বাড়তি টাকা নেই, আর কিছু যোগ হবে না।':'\nসেভ করলে '+month+' মাসের bKash লাভে সমন্বয় হবে।');
+  renderReport();
+ }catch(e){$('bkPreviewText').textContent=e.message||String(e)}
+ finally{bkashBusy=false;renderBkashAccount()}
+};
+$('bkSaveBtn').onclick=async()=>{
+ if(bkashBusy)return;
+ let payload=readBkashPending()||bkashPreview;if(!payload)return;
+ if(!readBkashPending()&&!confirm(payload.profit_month+' মাসের bKash লাভ / সংশোধন '+accMoney(bkashCountDifference(payload.counted_total,payload.previous_cash))+'\nসেভ করবেন?'))return;
+ bkashBusy=true;renderBkashAccount();let saved=false;
+ try{
+  if(pendingSyncCount())throw Object.assign(Error('আগে Offline Sync শেষ করে আবার হিসাব দেখুন।'),{code:'40001'});
+  localStorage.setItem(bkashPendingKey(),JSON.stringify(payload));
+  await bkashRpc('save',payload);saved=true;localStorage.removeItem(bkashPendingKey());bkashPreview=null;$('bkCountedTotal').value='';
+  await loadCloudData();render();renderAccounts();renderReport();$('bkPreviewText').textContent='✅ bKash লাভ সেভ হয়েছে। একই টাকা দ্বিতীয়বার যোগ হবে না।';
+ }catch(e){
+  if(['40001','22023'].includes(e.code)){localStorage.removeItem(bkashPendingKey());bkashPreview=null}
+  $('bkPreviewText').textContent=saved?'লাভ সেভ হয়েছে। সর্বশেষ হিসাব দেখতে Refresh দিন।':(e.message||String(e))+(readBkashPending()?'\nSave নিশ্চিত করা বাকি। Save যাচাই / Retry চাপুন।':'');
+ }finally{bkashBusy=false;renderBkashAccount()}
+};
+
 // ===== Accounts =====
 const ACC_OPENING_KEY='bbbm_accounts_opening_cash_v1';
 function accMoney(n){return '৳'+Number(n||0).toFixed(2)}
@@ -5021,6 +5096,7 @@ function renderAccounts(){
   if(!$('accounts'))return;
   renderCashCloudStatus();
   renderAccountsOverview();
+  renderBkashAccount();
   const today=accTodayKey();
   const sales=db.sales||[], purchases=realPurchases(), expenses=db.expenses||[], collections=db.collections||[];
 
@@ -5035,7 +5111,8 @@ function renderAccounts(){
   const opening=+(accOpeningMap()?.[today]||0);
   const added=+(accAddedMap()?.[today]||0);
   // Purchases/expenses are treated as cash out for drawer estimate.
-  const cashInHand=opening+added+todayCashSales+todayCollections-todayPurchases-todayExpenses;
+  const todayBkash=(db.bkashIncome||[]).filter(r=>r.date===today).reduce((n,r)=>n+Number(r.amount),0);
+  const cashInHand=opening+added+todayCashSales+todayCollections+todayBkash-todayPurchases-todayExpenses;
 
   if($('accCashInHand'))$('accCashInHand').textContent=cashCloudState?accMoney(cashInHand):'—';
   if($('accTodayCashSale'))$('accTodayCashSale').textContent=accMoney(todayCashSales);
@@ -5057,6 +5134,7 @@ function renderAccounts(){
   const rows=[
     ['Opening Cash',opening,'+'],
     ['Added Cash',added,'+'],
+    ['bKash Profit / সংশোধন',todayBkash,'+'],
     ['Cash Sales',todayCashSales,'+'],
     ['Credit Collection',todayCollections,'+'],
     ['Purchases',todayPurchases,'−'],
@@ -6437,7 +6515,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.75';
+  const POS_VERSION='POS Safe v8.76';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
