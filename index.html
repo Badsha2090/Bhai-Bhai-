@@ -1227,7 +1227,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 
             <div class="dashboard-privacy-bar">
   <button type="button" id="posUpdateBtn" class="btn gray pos-update-btn">🔄 POS Update</button>
-  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.71</span>
+  <span id="posVersionBadge" class="pos-version-badge">POS Safe v8.72</span>
   <span id="offlineSyncBadge" class="offline-sync-badge">✅ Synced</span>
   <button type="button" id="dashDarkModeBtn" class="btn gray dash-dark-mode-btn">🌙 Dark Mode</button>
   <button type="button" id="dashShowValuesBtn" class="btn gray dash-show-values-btn">👁 Show Values (5s)</button>
@@ -2167,7 +2167,25 @@ if(!window.supabase||!window.supabase.createClient){
  return;
 }
 const cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10), money=n=>'৳'+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+function businessDateKey(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const value=type=>parts.find(p=>p.type===type).value;
+ return value('year')+'-'+value('month')+'-'+value('day');
+}
+function businessSaleTime(){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date())}
+const $=id=>document.getElementById(id), today=()=>businessDateKey(), money=n=>'৳'+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+let saleDateManuallySelected=false;
+function setDefaultSaleDate(){
+ saleDateManuallySelected=false;
+ if($('sDate'))$('sDate').value=today();
+}
+function refreshAutomaticSaleDate(){
+ if($('sDate')&&!saleDateManuallySelected)$('sDate').value=today();
+}
+$('sDate').addEventListener('change',()=>{saleDateManuallySelected=$('sDate').value!==today()});
+window.addEventListener('focus',refreshAutomaticSaleDate);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAutomaticSaleDate()});
+setInterval(()=>{if(!document.hidden)refreshAutomaticSaleDate()},30000);
 let currentUser=null, openingCredits=[], db={purchases:[],sales:[]}, productMeta=safeGet('bbbm_product_meta_v2',{});
 let cashCloudState=null,cashCloudBusy=false,cashCloudMessage='Cloud cash লোড হচ্ছে…';
 function safeGet(k,def){try{let v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
@@ -2585,7 +2603,7 @@ function openApp(){
  $('authView').classList.add('hidden'); $('appView').classList.remove('hidden');
  $('who').textContent=currentUser.name;
  $('topDate').textContent=new Date().toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'});
- $('pDate').value=today(); $('sDate').value=today();$('sQty').value='1'; renderSaleCart(); render()
+ $('pDate').value=today(); setDefaultSaleDate();$('sQty').value='1'; renderSaleCart(); render()
 }
 function prefillLocalUsers(){
  const old=users();if(old.length!==2)return;
@@ -4056,6 +4074,7 @@ function addCurrentItemToCart(){
  renderSaleCart();clearSaleItemFields();return true;
 }
 function buildPendingSale(){
+ refreshAutomaticSaleDate();
  if(!saleCart.length){
    if($('sBarcode').value.trim()||$('sQty').value||$('sPrice').value){
      if(!addCurrentItemToCart())return null;
@@ -4095,7 +4114,7 @@ function showSaleFinish(sale){
 function resetSaleForm(){
  try{localStorage.removeItem('bbbm_phone_recovery')}catch(_){}
  $('saleForm').reset();$('saleServiceCharge').value='0';saleCart=[];editingCartIndex=null;resetBillDiscount();renderSaleCart();
- $('sDate').value=today();
+ setDefaultSaleDate();
  const cash=document.querySelector('input[name="paymentMethod"][value="Cash"]');if(cash)cash.checked=true;
  $('saleFinishBox').classList.add('hidden');$('creditCustomerBox').classList.add('hidden');$('saleCartBox').classList.remove('hidden');
  $('creditName').value='';$('creditPhone').value='';$('creditPaidNow').value='';$('creditPaidMethod').value='Cash';$('saleForm').classList.remove('hidden');pendingSale=null;clearSaleItemFields();
@@ -4156,12 +4175,14 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 }
 async function completeSale(printAfter){
  if(!pendingSale)return;
+ refreshAutomaticSaleDate();
+ if(!saleDateManuallySelected)pendingSale.date=$('sDate').value;
  // v7.4: no popup window; receipt is printed from an off-screen same-page frame after save.
  let printWin=null;
  const sale=pendingSale;$('salePrintBtn').disabled=true;$('saleNoPrintBtn').disabled=true;$('saleBackBtn').disabled=true;
  let invoiceNo=0;
  try{
-   const saleTime=new Date().toTimeString().slice(0,8);
+   const saleTime=businessSaleTime();
    const inv=await cloud.rpc('next_bbbm_invoice_no');
    if(inv.error)throw new Error('Invoice number error: '+inv.error.message);
    invoiceNo=Number(inv.data);
@@ -4181,7 +4202,7 @@ async function completeSale(printAfter){
    await loadCloudData();resetSaleForm();render();
    alert(printAfter?'Sale saved. All items have one Bill No.':'Sale saved without print. All items have one Bill No.');
  }catch(err){
-   const saleTime=new Date().toTimeString().slice(0,8);
+   const saleTime=businessSaleTime();
    const tempBill=invoiceNo||('OFF-'+Date.now());
    const syncRows=sale.items.map(x=>({
      user_id:currentUser.id,item:x.item,barcode:x.code,qty:x.qty,price:x.netPrice,total:x.total,unit:x.unit,list_price:x.price,discount_pct:x.discountPct||0,
@@ -4531,7 +4552,7 @@ async function goTab(tab){
  document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
  const target=$(tab);if(target)target.classList.add('active');
  if(tab==='stockalerts')bbbmRenderStockAlerts(bbbmLowStockItems(Object.values(stockMap())));
- if(tab==='sales')renderSalesBillHistory();
+ if(tab==='sales'){refreshAutomaticSaleDate();renderSalesBillHistory()}
  if(tab==='sales')requestAnimationFrame(()=>{const input=$('sBarcode');input.focus({preventScroll:true});input.select();});
  if(tab==='barcode')refreshBarcodeItems();
  if(tab==='billhistory')renderBillHistoryPage(($('billHistorySearchInput')&&$('billHistorySearchInput').value)||'');
@@ -6353,7 +6374,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.71';
+  const POS_VERSION='POS Safe v8.72';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
