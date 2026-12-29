@@ -1809,7 +1809,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
 @media(max-width:1050px){.expense-workspace{grid-template-columns:1fr}.expense-keyboard-card{position:static}}
 </style>
 <section id="expense" class="section">
-  <div class="section-heading"><div><h2>💸 Expense</h2><p>Shop expenses will reduce Cash Balance automatically.</p></div></div>
+  <div class="section-heading"><div><h2>💸 Expense</h2><p>Shop expenses will reduce Cash Balance automatically.</p></div><button type="button" class="btn primary" data-go="salary">Salary</button></div>
 
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-icon">💵</div><div><span>Cash Balance</span><strong id="cashBalanceCard">৳0</strong></div></div>
@@ -1863,6 +1863,20 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
     </div>
   </div>
 </section>
+
+<section id="salary" class="section">
+ <div class="section-heading"><div><h2>Staff Salary</h2><p>বেতন, অগ্রিম, বকেয়া ও ছুটির হিসাব</p></div><div class="salary-actions"><button type="button" class="btn gray" data-go="expense">← Expense</button><button type="button" class="btn primary" id="salaryAdd">+ Add Employee</button></div></div>
+ <div class="card" style="padding:16px;margin-bottom:14px"><div class="salary-actions"><label>হিসাবের মাস<input type="month" id="salaryMonth"></label><button type="button" class="btn gray" id="salaryTotalsToggle">Show Salary Totals</button><button type="button" class="btn gray" id="salaryRefresh">Refresh</button></div><p class="muted">নিয়মিত বেতন মাস শেষ হলে জমা হবে। Close Salary করলে শেষ কাজের দিন পর্যন্ত হিসাব হবে; Vacation-এর দিন বাদ যাবে। পূর্ণ মাসে নির্ধারিত বেতন, আংশিক মাসে কাজের দিন / ৩০ হিসেবে বেতন। কাজ শুরুর দিন ও Resume-এর দিন ধরা হবে। Paid / Advance দিলেই শুধু Cash কমবে। আগের Expense-এ দেওয়া একই বেতন এখানে আবার Paid লিখবেন না।</p><p id="salaryMessage" role="status"></p><button type="button" id="salaryRetry" class="btn primary hidden">আগের Save যাচাই / Retry</button></div>
+ <div id="salaryTotals" class="stats-grid hidden"></div>
+ <div id="salaryPeople"></div>
+</section>
+<dialog id="salaryDialog" class="salary-dialog">
+ <div class="salary-actions" style="justify-content:space-between"><h3 id="salaryDialogTitle"></h3><button type="button" class="btn gray" id="salaryDialogClose">✕ Close</button></div>
+ <form id="salaryForm"><fieldset id="salaryFieldset" style="border:0;padding:0;margin:0"><div id="salaryDialogBody"></div><p id="salaryFormError" role="alert" style="color:#b91c1c"></p><button type="submit" class="btn primary" id="salarySubmit">Save</button></fieldset></form>
+</dialog>
+<style>
+ .salary-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.salary-person{padding:16px;margin:12px 0}.salary-person summary{cursor:pointer;font-weight:700;padding:8px 0;overflow-wrap:anywhere}.salary-person .salary-actions{margin:12px 0}.salary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:14px 0}.salary-grid b{font-size:18px}.salary-dialog{width:min(900px,95vw);max-height:90vh;overflow:auto;border:1px solid #cbd5e1;border-radius:14px;padding:20px}.salary-dialog::backdrop{background:#0f172a99}.salary-dialog h3{margin:6px 0}.salary-dialog input,.salary-dialog select,.salary-dialog textarea{width:100%;box-sizing:border-box}.salary-dialog label{display:block;margin:12px 0}.salary-dialog td,.salary-dialog th{white-space:normal;overflow-wrap:anywhere}.salary-dialog td .btn{margin:3px}.salary-due{color:#b91c1c}.salary-advance{color:#a16207}body.bbbm-dark-mode .salary-dialog{background:#152238;color:#e2e8f0}
+</style>
 
 <section id="credit" class="section">
  <div class="section-heading"><div><h2>💳 Credit Collection</h2><p>Customer due payment receive and track করুন।</p></div></div>
@@ -2213,6 +2227,7 @@ window.addEventListener('focus',refreshAutomaticSaleDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAutomaticSaleDate()});
 setInterval(()=>{if(!document.hidden)refreshAutomaticSaleDate()},30000);
 let stockAlertPreferences=new Map(),stockAlertPreferencesReady=false,stockAlertPreferenceError='',stockAlertPreferenceBusy=false;
+let salaryData={ready:false,error:'',people:[],entries:[]},salaryBusy=false,salaryTotalsOpen=false,salaryFormAction=null,salaryNotice='',salaryOpenPeople=new Set();
 let currentUser=null, openingCredits=[], db={purchases:[],sales:[]}, productMeta=safeGet('bbbm_product_meta_v2',{});
 let cashCloudState=null,cashCloudBusy=false,cashCloudMessage='Cloud cash লোড হচ্ছে…';
 function safeGet(k,def){try{let v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
@@ -2697,7 +2712,7 @@ $('loginBtn').onclick=async function(){
  }catch(e){$('loginMsg').textContent='Wrong username/password or cloud error: '+(e.message||e)}finally{btn.disabled=false}
 };
 $('setupCloudBtn').onclick=function(){prefillLocalUsers();$('setupMsg').textContent='';showSetup()};
-$('logoutBtn').onclick=async function(){await stopScanner();await cloud.auth.signOut();currentUser=null;showLogin()};
+$('logoutBtn').onclick=async function(){if(salaryBusy)return;closeSalaryDialog();salaryData={ready:false,error:'',people:[],entries:[]};salaryOpenPeople.clear();salaryTotalsOpen=false;await stopScanner();await cloud.auth.signOut();currentUser=null;showLogin()};
 
 function isOpeningStock(p){return !!(p&&(p.openingStock||String(p.by||'').startsWith('OPENING STOCK •')))}
 function realPurchases(){return (db.purchases||[]).filter(p=>!isOpeningStock(p))}
@@ -4656,6 +4671,8 @@ function placeSharedReport(tab){
 }
 async function goTab(tab){
  if(tab==='accounts' && !askSecureCode('Accounts'))return;
+ if(tab==='salary' && !askSecureCode('Salary'))return;
+ if(salaryBusy)return;
  if(tab==='settings' && !askSecureCode('Settings'))return;
  await stopScanner();
  if(tab==='accounts'||tab==='reports'){placeSharedReport(tab);await loadCashFunding();await loadBkashProfit();renderReport()}
@@ -4669,6 +4686,7 @@ async function goTab(tab){
  if(tab==='stockalerts'){await loadStockAlertPreferences();renderDashboardItemLists(Object.values(stockMap()))}
  if(tab==='recentsales')renderRecentSaleItems();
  if(tab==='topselling')renderTopSellingItems();
+ if(tab==='salary'){await loadSalaryData();renderSalary()}
  if(tab==='sales'){refreshAutomaticSaleDate();renderSalesBillHistory()}
  if(tab==='sales')requestAnimationFrame(()=>{const input=$('sBarcode');input.focus({preventScroll:true});input.select();});
  if(tab==='barcode')refreshBarcodeItems();
@@ -4677,7 +4695,7 @@ async function goTab(tab){
       if(tab==='purchasereturn')renderPurchaseReturnHistory();
  if(tab==='openingcredit')renderOpeningCreditHistory();
  if(tab==='reviewbills'){await loadReviewDismissals();renderReviewBills()}
- const names={recentsales:'Recent Sales · Items',topselling:'Top Selling Items',reviewbills:'Review Bill',phonesale:'Phone Sale',openingcredit:'Opening Credit',dashboard:'Dashboard',sales:'POS / Sales',purchase:'Purchase',openingstock:'Opening Stock',purchasereturn:'Purchase Return',stock:'Inventory / Stock',stockalerts:'Stock Alert',returns:'Sales Return',expense:'Expense',credit:'Credit Collection',creditcustomers:'Credit Customers',reports:'Reports',barcode:'Barcode Print',billhistory:'Bill History',accounts:'Accounts',settings:'Settings'};
+ const names={salary:'Staff Salary',recentsales:'Recent Sales · Items',topselling:'Top Selling Items',reviewbills:'Review Bill',phonesale:'Phone Sale',openingcredit:'Opening Credit',dashboard:'Dashboard',sales:'POS / Sales',purchase:'Purchase',openingstock:'Opening Stock',purchasereturn:'Purchase Return',stock:'Inventory / Stock',stockalerts:'Stock Alert',returns:'Sales Return',expense:'Expense',credit:'Credit Collection',creditcustomers:'Credit Customers',reports:'Reports',barcode:'Barcode Print',billhistory:'Bill History',accounts:'Accounts',settings:'Settings'};
  if($('pageTitle'))$('pageTitle').textContent=names[tab]||'Bhai Bhai System';
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -4751,7 +4769,7 @@ if($('billHistorySearchClear'))$('billHistorySearchClear').onclick=function(){
 
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
 document.querySelectorAll('.coming').forEach(b=>b.onclick=()=>alert('This feature will be added in the next update.'));
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&currentUser){try{await syncPendingNow();await loadCloudData();render()}catch(e){updateOfflineSyncBadge()}}});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&currentUser){try{await syncPendingNow();await loadCloudData();if($('salary').classList.contains('active'))await loadSalaryData();render();if($('salary').classList.contains('active'))renderSalary()}catch(e){updateOfflineSyncBadge()}}});
 // Transactions sync on save. Opening the app and returning to this tab
 // refresh cloud records without downloading the full history on a timer.
 bootstrap();
@@ -5105,6 +5123,176 @@ $('bkSaveBtn').onclick=async()=>{
   $('bkPreviewText').textContent=saved?'লাভ সেভ হয়েছে। সর্বশেষ হিসাব দেখতে Refresh দিন।':(e.message||String(e))+(readBkashPending()?'\nSave নিশ্চিত করা বাকি। Save যাচাই / Retry চাপুন।':'');
  }finally{bkashBusy=false;renderBkashAccount()}
 };
+
+// Salary accrues independently of cash. Only paid/advance entries create expenses.
+function salaryValidDay(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')&&Number.isFinite(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s}
+function salaryValidMonth(s){return /^\d{4}-(0[1-9]|1[0-2])$/.test(s||'')}
+function salaryMonthEnd(m){const [y,n]=m.split('-').map(Number);return m+'-'+String(new Date(Date.UTC(y,n,0)).getUTCDate()).padStart(2,'0')}
+function salaryMonths(p,through=today().slice(0,7)){
+ const start=p.startDate.slice(0,7),end=p.endMonth&&p.endMonth<through?p.endMonth:through,result=[];
+ let [y,m]=start.split('-').map(Number);for(let i=0;i<1200;i++){const key=y+'-'+String(m).padStart(2,'0');if(key>end)break;result.push(key);if(++m===13){m=1;y++}}return result;
+}
+function salaryRate(p,m){return Number([...p.rates].filter(r=>r.from<=m).sort((a,b)=>a.from.localeCompare(b.from)).at(-1)?.amount||0)}
+function salaryDue(p,m,cutoff=today(),forceDaily=false){
+ const first=m+'-01',end=salaryMonthEnd(m),last=Number(end.slice(8)),rate=salaryRate(p,m);
+ if(end<p.startDate||first>cutoff||(p.endMonth&&m>p.endMonth))return 0;
+ let through=cutoff<end?cutoff:end;
+ if(!forceDaily&&end>=today()){
+  const closed=(p.salaryBreaks||[]).filter(b=>b.closeDate>=first&&b.closeDate<=through).map(b=>b.closeDate).sort();
+  if(!closed.length)return 0;
+  // A resumed worker's new open period posts at month end, not daily.
+  through=closed.at(-1);
+ }
+ let days=0;
+ for(let i=1;i<=last;i++){
+  const date=m+'-'+String(i).padStart(2,'0');if(date<p.startDate||date>through)continue;
+  if((p.salaryBreaks||[]).some(b=>date>b.closeDate&&(!b.resumeDate||date<b.resumeDate)))continue;
+  days++;
+ }
+ const cents=purchaseMoneyCents(rate);
+ return Number(days===last?cents:(cents*BigInt(Math.min(days,30))+15n)/30n)/100;
+}
+function salarySummary(p,month=today().slice(0,7),cutoff=today(),forceDaily=false){
+ const earned=salaryMonths(p,month).reduce((n,m)=>n+purchaseMoneyCents(salaryDue(p,m,cutoff,forceDaily&&m===month)),0n);
+ const entries=(salaryData.entries||[]).filter(e=>e.personId===p.id&&e.date<=cutoff);
+ const paid=entries.filter(e=>e.kind==='payment').reduce((n,e)=>n+purchaseMoneyCents(e.amount),0n);
+ const adjustment=entries.filter(e=>e.kind==='adjustment').reduce((n,e)=>n+purchaseMoneyCents(e.amount),0n);
+ return {earned:Number(earned)/100,paid:Number(paid)/100,adjustment:Number(adjustment)/100,balance:Number(earned+adjustment-paid)/100};
+}
+function salaryMonthlyLedger(p,month=today().slice(0,7),cutoff=today()){
+ const entries=salaryData.entries.filter(e=>e.personId===p.id&&e.date<=cutoff),paid=entries.filter(e=>e.kind==='payment').reduce((n,e)=>n+purchaseMoneyCents(e.amount),0n);
+ const demands=salaryMonths(p,month).map(m=>{
+  const due=salaryDue(p,m,cutoff),adjustment=entries.filter(e=>e.kind==='adjustment'&&e.date.slice(0,7)===m).reduce((n,e)=>n+purchaseMoneyCents(e.amount),0n);
+  return {m,due,adjustment,net:purchaseMoneyCents(due)+adjustment};
+ });
+ let credit=paid-demands.filter(r=>r.net<0n).reduce((n,r)=>n+r.net,0n);
+ const rows=demands.map(({m,due,adjustment,net})=>{
+  const demand=net>0n?net:0n,allocated=demand<credit?demand:credit;credit-=allocated;
+  return {month:m,due,adjustment:Number(adjustment)/100,allocated:Number(allocated)/100,remaining:Number(demand-allocated)/100,status:demand===0n?(m===today().slice(0,7)&&!(p.salaryBreaks||[]).some(b=>b.closeDate.startsWith(m))?'Not posted':'No salary'):allocated===demand?'Paid':allocated>0n?'Partially paid':'Unpaid'};
+ });
+ return {rows,advance:Number(credit)/100};
+}
+
+// All salary UI lives in the main application scope, behind the existing admin PIN.
+function salaryEsc(v){return openingCreditEscape(v??'')}
+function salaryPersonBy(id){return salaryData.people.find(p=>p.id===id)}
+function salaryEntryBy(id){return salaryData.entries.find(e=>e.id===id)}
+function salaryOpenBreak(p){const b=p.salaryBreaks.at(-1);return b&&!b.resumeDate?b:null}
+function salaryViewMonth(){const m=$('salaryMonth').value;return salaryValidMonth(m)&&m<=today().slice(0,7)?m:today().slice(0,7)}
+function salaryViewCutoff(){const end=salaryMonthEnd(salaryViewMonth());return end<today()?end:today()}
+function salaryPendingKey(){return 'bbbm_salary_pending_v1_'+String(currentUser?.id||'')}
+function salaryPending(){try{return JSON.parse(localStorage.getItem(salaryPendingKey())||'null')}catch(_){return null}}
+async function loadSalaryData(){
+ salaryData.ready=false;
+ try{
+  const [p,e]=await Promise.all([loadAllCloudRows('bbbm_salary_people'),loadAllCloudRows('bbbm_salary_entries')]);
+  salaryData={ready:true,error:'',people:p.data.map(r=>({...r.data,id:r.id,revision:r.revision})),entries:e.data.map(r=>({id:r.id,personId:r.person_id,kind:r.kind,amount:Number(r.amount),date:r.entry_date,time:r.entry_time,note:r.note,revision:r.revision}))};
+ }catch(e){salaryData.error='Salary লোড হয়নি: '+(e.message||String(e));}
+}
+function renderSalary(){
+ const month=salaryViewMonth(),cutoff=salaryViewCutoff(),pending=salaryPending(),people=salaryData.ready?[...salaryData.people].sort((a,b)=>a.name.localeCompare(b.name)):[];
+ const summaries=people.map(p=>salarySummary(p,month,cutoff)),total=k=>summaries.reduce((n,a)=>n+purchaseMoneyCents(a[k]),0n);
+ $('salaryTotalsToggle').textContent=salaryTotalsOpen?'Hide Salary Totals':'Show Salary Totals';$('salaryTotals').classList.toggle('hidden',!salaryTotalsOpen);
+ $('salaryTotals').innerHTML=[['Earned + Adjustments',Number(total('earned')+total('adjustment'))/100],['Salary Paid / Advance',Number(total('paid'))/100],['Net Salary Owed',Number(total('balance'))/100]].map(([label,value])=>'<div class="stat-card"><div><span>'+label+'</span><strong>'+money(value)+'</strong></div></div>').join('');
+ $('salaryMessage').textContent=salaryData.error|| (pending?'আগের Save নিশ্চিত করা বাকি। আগে Save যাচাই / Retry চাপুন।':salaryNotice);
+ $('salaryRetry').classList.toggle('hidden',!pending);$('salaryRetry').disabled=salaryBusy;
+ $('salaryAdd').disabled=salaryBusy||!salaryData.ready||!!pending;$('salaryRefresh').disabled=salaryBusy;
+ $('salaryPeople').innerHTML=!salaryData.ready?'<div class="card salary-person">সর্বশেষ Salary তথ্য পাওয়া যায়নি। Refresh চাপুন।</div>':people.map(p=>{
+  const a=salarySummary(p,month,cutoff),br=salaryOpenBreak(p),disabled=salaryBusy||!!pending?' disabled':'',button=(action,label,primary=false)=>`<button type="button" class="btn ${primary?'primary':'gray'} smallbtn" data-salary-action="${action}" data-person-id="${p.id}"${disabled}>${label}</button>`;
+  return `<div class="card salary-person"><details data-salary-details="${p.id}"${salaryOpenPeople.has(p.id)?' open':''}><summary>${salaryEsc(p.name)} · ${br?salaryEsc(br.reason):'Working'} · Show / Hide Details</summary><b>${salaryEsc(p.name)}</b><p class="muted">${money(salaryRate(p,month))} / month · From ${salaryEsc(p.startDate)}${p.endMonth?' · End Month '+salaryEsc(p.endMonth):''}</p><div class="salary-actions">${button('edit','Edit')}${button('work',br?'Resume Work':'Close Salary')}${button('pay','Salary Paid / Advance',true)}${button('raise','Increase Salary')}${button('months','Monthly Status')}${button('adjust','Adjust')}${button('history','History')}</div><div class="salary-grid"><div>Earned + Adjustments<br><b>${money(a.earned+a.adjustment)}</b></div><div>Paid<br><b>${money(a.paid)}</b></div><div>${a.balance<0?'Advance Taken':'Balance Owed'}<br><b class="${a.balance<0?'salary-advance':'salary-due'}">${money(Math.abs(a.balance))}</b></div></div></details></div>`;
+ }).join('')||'<div class="card salary-person">কোনো কর্মী যোগ করা হয়নি। + Add Employee চাপুন।</div>';
+ $('salaryPeople').querySelectorAll('[data-salary-details]').forEach(d=>d.ontoggle=()=>{if(d.open)salaryOpenPeople.add(d.dataset.salaryDetails);else salaryOpenPeople.delete(d.dataset.salaryDetails)});
+}
+function salaryInput(id,label,value='',type='text',extra=''){return `<label>${label}<input id="${id}" type="${type}" value="${salaryEsc(value)}" ${extra}></label>`}
+function salaryDialog(title,html,onSave=null,saveLabel='Save'){
+ if(salaryBusy)return;
+ $('salaryDialogTitle').textContent=title;$('salaryDialogBody').onclick=null;$('salaryDialogBody').innerHTML=html;$('salaryFormError').textContent='';salaryFormAction=onSave;
+ $('salarySubmit').textContent=saveLabel;$('salarySubmit').classList.toggle('hidden',!onSave);$('salaryFieldset').disabled=!!salaryPending();
+ if(!$('salaryDialog').open)$('salaryDialog').showModal();
+}
+function closeSalaryDialog(){if(!salaryBusy)$('salaryDialog').close()}
+async function salarySend(action,payload,retryRequest=null){
+ if(salaryBusy)throw Error('Save চলছে।');if(salaryPending()&&!retryRequest)throw Error('আগের Save যাচাই / Retry আগে শেষ করুন।');
+ const request=retryRequest||{operation:crypto.randomUUID(),action,payload};salaryBusy=true;renderSalary();$('salaryFieldset').disabled=true;let saved=false;
+ try{
+  localStorage.setItem(salaryPendingKey(),JSON.stringify(request));
+  const result=await cloud.rpc('bbbm_salary_mutate',{p_operation:request.operation,p_action:request.action,p_payload:request.payload});if(result.error)throw result.error;
+  saved=true;localStorage.removeItem(salaryPendingKey());salaryNotice='✅ Salary সেভ হয়েছে। Paid / Advance-এর টাকা Cash-এ একবারই সমন্বয় হয়েছে।';
+  $('salaryDialog').close();
+  await Promise.all([loadSalaryData(),loadCloudData()]);render();
+ }catch(e){
+  if(e.code==='40001'||e.code==='42501'||String(e.code||'').startsWith('22')||e.code==='23503'){localStorage.removeItem(salaryPendingKey());await loadSalaryData()}
+  const message=saved?'সেভ হয়েছে। সর্বশেষ হিসাব দেখতে Refresh দিন; আবার নতুন করে লিখবেন না।':(e.message||String(e))+(salaryPending()?' · Save নিশ্চিত নয়। আগের Save যাচাই / Retry চাপুন।':'');
+  salaryNotice=message;throw Error(message);
+ }finally{salaryBusy=false;renderSalary();$('salaryFieldset').disabled=!!salaryPending()}
+}
+function salaryPersonForm(p=null){
+ salaryDialog(p?'Edit Employee · '+p.name:'Add Employee',salaryInput('salName','Employee Name',p?.name||'','text','required maxlength="120"')+salaryInput('salStart','Job Start Date',p?.startDate||today(),'date','required max="'+today()+'"')+(p?'<p class="muted">বেতন বদলাতে Increase Salary ব্যবহার করুন; আগের মাসের রেট থাকবে।</p>':salaryInput('salRate','Fixed Monthly Salary','','number','required min="0" max="1000000000" step="0.01"'))+salaryInput('salEnd','End Month (Optional)',p?.endMonth||'','month'),async()=>{
+  const name=$('salName').value.trim(),startDate=$('salStart').value,endMonth=$('salEnd').value||null,rate=p?0:Number($('salRate').value);
+  if(!name||!salaryValidDay(startDate)||startDate>today()||startDate<'2000-01-01'||(endMonth&&(!salaryValidMonth(endMonth)||endMonth<startDate.slice(0,7)))||(!p&&(!Number.isFinite(rate)||rate<0)))throw Error('কর্মীর নাম, বেতন ও তারিখ ঠিক করুন।');
+  const rates=p?JSON.parse(JSON.stringify(p.rates)):[{from:startDate.slice(0,7),amount:rate}];
+  if(p&&rates[0].from===p.startDate.slice(0,7))rates[0].from=startDate.slice(0,7);
+  const data={name,startDate,endMonth,rates,salaryBreaks:p?.salaryBreaks||[]};
+  await salarySend('person_save',{id:p?.id||crypto.randomUUID(),expected_revision:p?.revision||0,data});
+ },'Save Employee');
+}
+function salaryRaiseForm(p){
+ salaryDialog('Increase / Change Salary · '+p.name,salaryInput('salNewRate','New Fixed Monthly Salary',salaryRate(p,today().slice(0,7)),'number','required min="0" max="1000000000" step="0.01"')+salaryInput('salEffective','Effective From Month',today().slice(0,7),'month','required')+'<p class="muted">নতুন রেট নির্বাচিত মাস থেকে কার্যকর হবে। আগের মাসের বেতন বদলাবে না।</p>',async()=>{
+  const amount=Number($('salNewRate').value),from=$('salEffective').value;if(!Number.isFinite(amount)||amount<0||!salaryValidMonth(from)||from<p.startDate.slice(0,7))throw Error('নতুন রেট ও কার্যকর মাস ঠিক করুন।');
+  const rates=p.rates.filter(r=>r.from!==from);if(rates.length<p.rates.length&&!confirm('এই মাসের আগের রেট বদলাবেন?'))return;rates.push({from,amount});rates.sort((a,b)=>a.from.localeCompare(b.from));
+  await salarySend('person_save',{id:p.id,expected_revision:p.revision,data:{...salaryPersonData(p),rates}});
+ },'Save Salary Change');
+}
+function salaryPersonData(p){return {name:p.name,startDate:p.startDate,endMonth:p.endMonth||null,rates:p.rates,salaryBreaks:p.salaryBreaks}}
+function salaryWorkForm(p,editIndex=null){
+ const open=salaryOpenBreak(p),editing=editIndex!=null,old=editing?p.salaryBreaks[editIndex]:open,resume=!editing&&!!open;
+ salaryDialog((editing?'Edit Vacation / Close':resume?'Resume Work':'Close Salary')+' · '+p.name,
+  (editing?salaryInput('salCloseDate','Last Working Date',old.closeDate,'date','required max="'+today()+'"')+salaryInput('salResumeDate','Resume Date (খালি হলে এখনো ছুটিতে)',old.resumeDate||'','date','max="'+today()+'"'):salaryInput('salWorkDate',resume?'Resume Date':'Last Working Date',today(),'date','required max="'+today()+'"'))+
+  (!resume?'<label>Reason<select id="salReason"><option'+(old?.reason==='On Vacation'?' selected':'')+'>On Vacation</option><option'+(old?.reason==='Permanently Closed'?' selected':'')+'>Permanently Closed</option></select></label>':'')+salaryInput('salWorkNote','Note',old?.note||'')+'<p id="salClosePreview" class="muted"></p>',async()=>{
+   const breaks=JSON.parse(JSON.stringify(p.salaryBreaks));
+   if(editing){breaks[editIndex]={...old,closeDate:$('salCloseDate').value,resumeDate:$('salResumeDate').value||null,reason:$('salReason').value,note:$('salWorkNote').value.trim()}}
+   else if(resume){breaks[breaks.length-1]={...open,resumeDate:$('salWorkDate').value,resumeNote:$('salWorkNote').value.trim()}}
+   else breaks.push({closeDate:$('salWorkDate').value,reason:$('salReason').value,note:$('salWorkNote').value.trim(),resumeDate:null});
+   let prior=null;for(const b of breaks){if(!salaryValidDay(b.closeDate)||b.closeDate<p.startDate||b.closeDate>today()||(b.resumeDate&&(!salaryValidDay(b.resumeDate)||b.resumeDate<=b.closeDate||b.resumeDate>today()))||(prior&&(!prior.resumeDate||b.closeDate<prior.resumeDate)))throw Error('Vacation / Resume-এর তারিখ ঠিক করুন।');prior=b}
+   await salarySend('person_save',{id:p.id,expected_revision:p.revision,data:{...salaryPersonData(p),salaryBreaks:breaks,...(resume?{endMonth:null}:{})}});
+  },resume?'Resume Work':'Save Close / Vacation');
+ if(!resume){const input=$(editing?'salCloseDate':'salWorkDate'),preview=()=>{if(salaryValidDay(input.value)){const breaks=JSON.parse(JSON.stringify(p.salaryBreaks));if(editing)breaks[editIndex]={...old,closeDate:input.value,resumeDate:$('salResumeDate').value||null};const a=salarySummary({...p,salaryBreaks:breaks},input.value.slice(0,7),input.value,true);$('salClosePreview').textContent='শেষ কাজের দিন পর্যন্ত Earned + Adjustments: '+money(a.earned+a.adjustment)+' · Paid: '+money(a.paid)+' · '+(a.balance<0?'Advance: ':'Due: ')+money(Math.abs(a.balance))}};input.oninput=preview;if(editing)$('salResumeDate').oninput=preview;preview()}
+}
+function salaryEntryForm(p,kind,entry=null){
+ const payment=kind==='payment';
+ salaryDialog((payment?'Salary Paid / Advance':'Salary Adjustment')+' · '+p.name,
+  salaryInput('salAmount','Amount',entry?Math.abs(entry.amount):'','number','required min="0.01" max="1000000000" step="0.01"')+salaryInput('salEntryDate','Date',entry?.date||today(),'date','required max="'+today()+'" min="'+p.startDate+'"')+
+  (payment?'<p class="muted">যত টাকা হাতে দেওয়া হলো সেটিই লিখুন। বেতনের চেয়ে বেশি হলে Advance থাকবে। Cash ও Expense একবারই বদলাবে।</p>':'<label>Adjustment<select id="salAdjustSign"><option value="1">Bonus / আগের বকেয়া যোগ</option><option value="-1"'+(entry?.amount<0?' selected':'')+'>Deduction / বকেয়া কমানো</option></select></label><p class="muted">Adjust-এ Cash বদলাবে না। টাকা দেওয়া হলে Paid / Advance দিন।</p>')+
+  salaryInput('salEntryTime','Time',entry?.time||businessSaleTime().slice(0,5),'time')+salaryInput('salEntryNote',payment?'Note':'Note / কারণ (Required)',entry?.note||'','text','maxlength="1000"'+(payment?'':' required')),async()=>{
+   const amount=Number($('salAmount').value)*(payment?1:Number($('salAdjustSign').value)),date=$('salEntryDate').value;
+   if(!Number.isFinite(amount)||!amount||Math.abs(amount)>1000000000||!salaryValidDay(date)||date>today()||date<p.startDate)throw Error('টাকার পরিমাণ ও তারিখ ঠিক করুন।');
+   if(!confirm(p.name+' · '+(payment?'Cash থেকে Payment / Advance: ':'বেতনের Adjust: ')+money(amount)+'\nসেভ করবেন?'))return;
+   await salarySend('entry_save',{id:entry?.id||crypto.randomUUID(),expected_revision:entry?.revision||0,personId:p.id,kind,amount,date,time:$('salEntryTime').value,note:$('salEntryNote').value.trim(),by:currentUser.name});
+  },entry?'Update Entry':'Save Entry');
+}
+function salaryMonthHistory(p){
+ const {rows,advance}=salaryMonthlyLedger(p,salaryViewMonth(),salaryViewCutoff());
+ salaryDialog('Monthly Status · '+p.name,'<p class="muted">পুরোনো বকেয়া মাস আগে Paid হিসেবে ধরা হবে। চলতি মাসের নিয়মিত বেতন মাস শেষে জমা হবে।</p><div class="table-wrap"><table><thead><tr><th>Month</th><th>Earned</th><th>Adjust</th><th>Allocated Paid</th><th>Remaining</th><th>Status</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.month+'</td><td>'+money(r.due)+'</td><td>'+money(r.adjustment)+'</td><td>'+money(r.allocated)+'</td><td>'+money(r.remaining)+'</td><td>'+r.status+'</td></tr>').join('')+'</tbody></table></div><p>Advance carried forward: <b>'+money(advance)+'</b></p>');
+}
+function salaryHistory(p){
+ const entries=salaryData.entries.filter(e=>e.personId===p.id).sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time)),esc=salaryEsc;
+ salaryDialog('History · '+p.name,'<h4>Salary Rate History</h4>'+p.rates.map(r=>'<p>'+r.from+' থেকে '+money(r.amount)+' / month</p>').join('')+'<h4>Work / Vacation History</h4>'+p.salaryBreaks.map((b,i)=>'<p>'+esc(b.reason)+' · Last working: '+b.closeDate+' · Resume: '+esc(b.resumeDate||'Not resumed')+' · '+esc(b.note||'')+' <button type="button" class="btn gray smallbtn" data-salary-break-edit="'+i+'">Edit</button></p>').join('')+'<h4>Payments / Adjustments</h4><div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Type / Note</th><th>Amount</th><th>Action</th></tr></thead><tbody>'+entries.map(e=>'<tr><td>'+esc(e.date+' '+e.time)+'</td><td>'+(e.kind==='payment'?'Paid / Advance':e.amount<0?'Deduction':'Bonus / Due')+'<br>'+esc(e.note)+'</td><td>'+money(e.amount)+'</td><td><button type="button" class="btn gray smallbtn" data-salary-entry-edit="'+e.id+'">Edit</button><button type="button" class="btn gray smallbtn" data-salary-entry-delete="'+e.id+'">Delete</button></td></tr>').join('')+'</tbody></table></div>');
+ $('salaryDialogBody').onclick=async e=>{
+  if(salaryBusy||salaryPending())return;
+  const edit=e.target.closest('[data-salary-entry-edit]'),del=e.target.closest('[data-salary-entry-delete]'),br=e.target.closest('[data-salary-break-edit]');
+  if(br)return salaryWorkForm(p,Number(br.dataset.salaryBreakEdit));
+  if(edit){const row=salaryEntryBy(edit.dataset.salaryEntryEdit);if(row)salaryEntryForm(p,row.kind,row);return}
+  if(del){const row=salaryEntryBy(del.dataset.salaryEntryDelete);if(row&&confirm('এই '+(row.kind==='payment'?'Payment মুছলে Cash-এ টাকা ফেরত যোগ হবে।':'Adjustment মুছবেন।')+'\n'+p.name+' · '+money(row.amount)+'\nDelete করবেন?')){try{await salarySend('entry_delete',{id:row.id,expected_revision:row.revision})}catch(err){$('salaryFormError').textContent=err.message}}}
+ };
+}
+$('salaryPeople').onclick=e=>{if(salaryBusy||!salaryData.ready||salaryPending())return;const b=e.target.closest('[data-salary-action]');if(!b)return;const p=salaryPersonBy(b.dataset.personId);if(!p)return;({edit:()=>salaryPersonForm(p),work:()=>salaryWorkForm(p),pay:()=>salaryEntryForm(p,'payment'),raise:()=>salaryRaiseForm(p),months:()=>salaryMonthHistory(p),adjust:()=>salaryEntryForm(p,'adjustment'),history:()=>salaryHistory(p)})[b.dataset.salaryAction]?.()};
+$('salaryAdd').onclick=()=>salaryPersonForm();$('salaryDialogClose').onclick=closeSalaryDialog;
+$('salaryDialog').addEventListener('cancel',e=>{if(salaryBusy)e.preventDefault()});
+$('salaryForm').onsubmit=async e=>{e.preventDefault();if(salaryBusy||salaryPending()||!salaryFormAction)return;try{$('salaryFormError').textContent='';await salaryFormAction()}catch(err){$('salaryFormError').textContent=err.message}};
+$('salaryMonth').value=today().slice(0,7);$('salaryMonth').max=today().slice(0,7);$('salaryMonth').onchange=renderSalary;
+$('salaryTotalsToggle').onclick=()=>{salaryTotalsOpen=!salaryTotalsOpen;renderSalary()};
+$('salaryRefresh').onclick=async()=>{if(salaryBusy)return;await Promise.all([loadSalaryData(),loadCloudData().catch(()=>{salaryNotice='Cloud Cash লোড হয়নি। আবার Refresh দিন।'})]);render();renderSalary()};
+$('salaryRetry').onclick=async()=>{const req=salaryPending();if(!req)return;try{await salarySend(req.action,req.payload,req)}catch(e){alert(e.message)}};
 
 // ===== Accounts =====
 const ACC_OPENING_KEY='bbbm_accounts_opening_cash_v1';
@@ -6611,7 +6799,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.77';
+  const POS_VERSION='POS Safe v8.78';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
