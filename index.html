@@ -1279,12 +1279,12 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
 
             <div class="dashboard-grid">
               <div class="card panel span-2">
-                <div class="panel-head"><h3>Recent Sales</h3><button class="mini-link" data-go="sales">View Sales</button></div>
+                <div class="panel-head"><h3>Recent Sales</h3><button class="mini-link" data-go="recentsales">View Sales</button></div>
                 <div class="table-wrap compact-table"><table><thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody id="dashRecentSales"></tbody></table></div>
               </div>
 
               <div class="card panel">
-                <div class="panel-head"><h3>Top Selling Items</h3><span class="soft-label">By quantity</span></div>
+                <div class="panel-head"><h3>Top Selling Items</h3><button class="mini-link" data-go="topselling">View Top</button></div>
                 <div id="dashTopItems" class="top-items"></div>
               </div>
 
@@ -1297,7 +1297,19 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
             </div>
           </section>
 
-          <section id="stockalerts" class="section"><div class="section-heading"><div><h2>Stock Alert</h2><p>শুধু কম স্টকের পণ্য — নির্ধারিত সীমার সমান বা কম।</p></div></div><div class="card"><div class="table-wrap"><table><thead><tr><th>SL</th><th>Item</th><th>Barcode</th><th>Current Stock</th><th>Alert Limit</th></tr></thead><tbody id="stockAlertRows"></tbody></table></div></div></section>
+          <section id="recentsales" class="section">
+            <div class="section-heading"><div><h2>Recent Sales · পণ্যের তালিকা</h2><p>সর্বশেষ বিক্রি আগে — পণ্যের নাম, পরিমাণ, বিক্রির রেট ও মোট টাকা।</p></div><button type="button" class="btn gray" data-go="dashboard">← Dashboard</button></div>
+            <div class="card" style="padding:16px"><label>পণ্য / Barcode / তারিখ খুঁজুন<input id="recentItemsSearch" type="search" placeholder="পণ্যের নাম লিখুন"></label><p class="muted" id="recentItemsCount"></p><div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Item</th><th>Qty</th><th>Unit</th><th>Sale Rate</th><th>Total</th></tr></thead><tbody id="recentItemsRows"></tbody></table></div></div>
+          </section>
+          <section id="topselling" class="section">
+            <div class="section-heading"><div><h2>Top Selling Items</h2><p>বিক্রির পরিমাণ অনুযায়ী সব পণ্যের তালিকা।</p></div><button type="button" class="btn gray" data-go="dashboard">← Dashboard</button></div>
+            <div class="card" style="padding:16px"><label>পণ্য খুঁজুন<input id="topItemsSearch" type="search" placeholder="পণ্যের নাম লিখুন"></label><p class="muted" id="topItemsCount"></p><div class="table-wrap"><table><thead><tr><th>Rank</th><th>Item</th><th>Sold Qty</th><th>Unit</th><th>Total Sales</th></tr></thead><tbody id="topItemsRows"></tbody></table></div></div>
+          </section>
+          <section id="stockalerts" class="section">
+            <div class="section-heading"><div><h2>Stock Alert</h2><p>কম স্টকের প্রয়োজনীয় পণ্য রাখুন। Remove দিলে শুধু Alert বন্ধ হবে। আবার Purchase করলে চালু হবে; চাইলে নিচে Add Back দিয়েও ফেরাতে পারবেন।</p></div><button type="button" class="btn gray" data-go="dashboard">← Dashboard</button></div>
+            <div class="card" style="padding:16px"><p id="stockAlertStatus" class="muted" role="status"></p><div class="table-wrap"><table><thead><tr><th>SL</th><th>Item</th><th>Barcode</th><th>Current Stock</th><th>Alert Limit</th><th>Action</th></tr></thead><tbody id="stockAlertRows"></tbody></table></div>
+            <details style="margin-top:20px"><summary style="cursor:pointer;font-weight:bold">সরানো পণ্য / Add Back <span id="hiddenAlertCount"></span></summary><label style="display:block;margin:12px 0">পণ্য খুঁজুন<input type="search" id="hiddenAlertSearch" placeholder="পণ্যের নাম / Barcode"></label><div class="table-wrap"><table><thead><tr><th>Item</th><th>Barcode</th><th>Current Stock</th><th>Action</th></tr></thead><tbody id="hiddenAlertRows"></tbody></table></div></details></div>
+          </section>
           <section id="purchase" class="section">
             <div class="section-heading"><div><h2>Purchase</h2><p>Add stock using barcode, unit and purchase/selling rate.</p></div></div>
             <div class="card form-card">
@@ -1660,7 +1672,7 @@ body.bbbm-dark-mode .inventory-total-types{background:#164e63;border-color:#0e74
  <div class="section-heading"><div><h2>🔎 Review Bill</h2><p>লোকসান ও নির্ধারিত রেটের চেয়ে বেশি দামে বিক্রি যাচাই করুন</p></div><button type="button" class="btn gray" id="reviewBackBtn">← Dashboard</button></div>
  <div class="card" style="padding:16px;margin-bottom:16px"><input id="reviewBillSearch" placeholder="Bill No. / পণ্য / Customer / Date" style="width:100%;margin-bottom:10px"><button type="button" class="btn primary" id="reviewRecalculateBtn">আবার হিসাব করুন</button><p style="font-size:12px;line-height:1.6;margin-bottom:0">লোকসান: বিলের মোট বিক্রি − বিক্রির সময়কার গড় ক্রয়মূল্য; Expense ও Sales Return সমন্বয়ের আগে। নতুন বিলে তখনকার ক্রয়দর ও নির্ধারিত Sale Rate সেভ থাকে। পুরোনো বিলে সেই তারিখ পর্যন্ত Purchase History ব্যবহার হয়; আগের manual Rate পরিবর্তনের ইতিহাস না থাকলে তা নিশ্চিত করা যায় না। বর্তমান Inventory দর দিয়ে পুরোনো বিল তুলনা করা হয় না।</p><p style="font-size:12px">Remove করলে শুধু ওই পাশের Review তালিকা থেকে সরবে। মূল Bill, Stock ও হিসাব থাকবে।</p><p id="reviewBillCoverage" style="font-size:12px;margin-bottom:0"></p></div>
  <div class="review-bill-columns"><div class="card" style="padding:16px;min-width:0"><div class="panel-head"><h3>লোকসানের বিল</h3><span id="reviewLossCount" class="soft-label"></span></div><div id="reviewLossList" class="review-bill-list"></div></div><div class="card" style="padding:16px;min-width:0"><div class="panel-head"><h3>নির্ধারিত রেটের চেয়ে বেশি</h3><span id="reviewHigherCount" class="soft-label"></span></div><div id="reviewHigherList" class="review-bill-list"></div></div></div>
- <style>.review-bill-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.review-bill-list{max-height:68vh;overflow:auto;padding:2px}.review-bill-entry{border:1px solid var(--line,#dfe7ef);border-radius:10px;margin:10px 0;padding:12px}.review-bill-entry header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.review-bill-entry p{margin:7px 0;font-size:13px}.review-bill-entry summary{cursor:pointer;font-size:13px;margin:8px 0}.review-bill-entry li{padding:6px 0;font-size:13px;overflow-wrap:anywhere}.review-bill-entry ul{padding-left:20px}.review-bill-entry strong{font-size:16px}.review-loss{color:#dc2626}.review-higher{color:#b45309}@media(max-width:800px){.review-bill-columns{grid-template-columns:1fr}.review-bill-list{max-height:60vh}}</style>
+ <style>.review-bill-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.review-bill-list{max-height:68vh;overflow:auto;padding:2px}.review-bill-entry{border:1px solid var(--line,#dfe7ef);border-radius:10px;margin:10px 0;padding:12px}.review-bill-entry header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.review-bill-entry p{margin:7px 0;font-size:13px}.review-bill-entry summary{cursor:pointer;font-size:13px;margin:8px 0}.review-bill-entry li{padding:6px 0;font-size:13px;overflow-wrap:anywhere}.review-bill-entry ul{padding-left:20px}.review-bill-entry strong{font-size:16px}.review-loss{color:#dc2626}.review-line-items{margin:10px 0}.review-item-line{padding:10px!important;margin:8px 0;border:1px solid #dfe7ef;border-radius:8px;overflow-wrap:anywhere;white-space:normal}.review-item-loss{background:#fff1f2;border:2px solid #dc2626;color:#991b1b}.review-item-loss b,.review-item-loss strong{color:#b91c1c}.review-item-line strong{display:block;margin-top:5px}.dashboard-item-name{white-space:normal!important;overflow-wrap:anywhere;min-width:150px}.review-higher{color:#b45309}@media(max-width:800px){.review-bill-columns{grid-template-columns:1fr}.review-bill-list{max-height:60vh}}</style>
 </section>
 <section id="openingcredit" class="section">
  <div class="section-heading"><div><h2>🧾 Opening Credit / Previous Due</h2><p>আগের বকেয়া যোগ করুন — Sales, Purchase ও Stock অপরিবর্তিত থাকবে।</p></div></div>
@@ -2200,6 +2212,7 @@ $('sDate').addEventListener('change',()=>{saleDateManuallySelected=$('sDate').va
 window.addEventListener('focus',refreshAutomaticSaleDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAutomaticSaleDate()});
 setInterval(()=>{if(!document.hidden)refreshAutomaticSaleDate()},30000);
+let stockAlertPreferences=new Map(),stockAlertPreferencesReady=false,stockAlertPreferenceError='',stockAlertPreferenceBusy=false;
 let currentUser=null, openingCredits=[], db={purchases:[],sales:[]}, productMeta=safeGet('bbbm_product_meta_v2',{});
 let cashCloudState=null,cashCloudBusy=false,cashCloudMessage='Cloud cash লোড হচ্ছে…';
 function safeGet(k,def){try{let v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
@@ -2329,7 +2342,8 @@ async function loadCloudData(){
     loadAllCloudRows('bbbm_credit_collections'),
     loadAllCloudRows('bbbm_purchase_returns'),
     loadCashFunding(),
-    loadAllCloudRows('bbbm_bkash_profit')
+    loadAllCloudRows('bbbm_bkash_profit'),
+    loadStockAlertPreferences()
   ]);
   if(pr.error)throw pr.error;if(sr.error)throw sr.error;if(prr.error)throw prr.error;
   openingCredits=(sr.data||[]).filter(x=>x.barcode==='__OPENING_CREDIT__').map(x=>({id:x.id,userId:x.user_id,listPrice:+x.total,discountPct:+x.discount_pct||0,item:'Previous Due',barcode:x.barcode,qty:1,price:+x.total,total:+x.total,date:x.sale_date,by:x.by_name,unit:'PCS',paymentMethod:'Credit',creditName:x.credit_name||'',creditPhone:x.credit_phone||'',billNo:x.invoice_no||x.bill_no||'',saleTime:x.sale_time||''}));
@@ -3093,22 +3107,93 @@ function render(){
 document.querySelectorAll('.stock-rate-edit').forEach(btn=>btn.onclick=()=>editStockSellingRate(btn.dataset.rateCode,btn.dataset.rateItem));
 if(typeof window.__bbbmApplyInventorySearch==='function')window.__bbbmApplyInventorySearch();
 
- const recent=db.sales.slice().reverse().slice(0,6);
- if($('dashRecentSales'))$('dashRecentSales').innerHTML=recent.length?recent.map(x=>`<tr><td>${x.date}</td><td><b>${x.item}</b></td><td>${fmtQty(x.qty)}</td><td>${x.unit||'PCS'}</td><td><b>${money(x.total)}</b></td></tr>`).join(''):'<tr><td colspan="5">No sale yet.</td></tr>';
-
- const grouped={};
- db.sales.forEach(x=>{const k=x.barcode||x.item;if(!grouped[k])grouped[k]={item:x.item,qty:0,total:0,unit:x.unit||'PCS'};grouped[k].qty+=+x.qty;grouped[k].total+=+x.total});
- const top=Object.values(grouped).sort((a,b)=>b.qty-a.qty).slice(0,5);
- if($('dashTopItems'))$('dashTopItems').innerHTML=top.length?top.map((x,i)=>`<div class="top-item"><b>${i+1}. ${x.item}</b><span>${fmtQty(x.qty)} ${x.unit}<br>${money(x.total)}</span></div>`).join(''):'<div class="top-item"><span>No sales yet.</span></div>';
-
- const low=bbbmLowStockItems(vals);
- bbbmRenderStockAlerts(low);
- if($('dashLowStock'))$('dashLowStock').innerHTML=low.length?low.slice(0,5).map(x=>`<div class="alert-item"><b>${x.item}</b><span>${fmtQty(x.current)} ${x.unit||'PCS'} left</span></div>`).join(''):'<div class="alert-item"><span>No low stock items.</span></div>';
+ renderDashboardItemLists(vals);
 }
 
+// Dashboard drill-downs show item rows, independently of bill history.
+function dashboardRecentSaleItems(){
+ return (db.sales||[]).filter(s=>s.barcode!=='__OPENING_CREDIT__').slice().sort((a,b)=>{
+  const stamp=x=>String(x.date||'')+'T'+String(x.saleTime||'00:00:00');
+  return stamp(b).localeCompare(stamp(a))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(b.id||'').localeCompare(String(a.id||''),undefined,{numeric:true});
+ });
+}
+function dashboardTopSellingItems(){
+ const grouped=new Map();
+ dashboardRecentSaleItems().forEach(s=>{
+  const key=reviewProductKey(s);
+  if(!grouped.has(key))grouped.set(key,{item:s.item,barcode:s.barcode,qty:0,total:0,unit:s.unit||'PCS'});
+  const x=grouped.get(key);x.qty+=Number(s.qty)||0;x.total+=Number(s.total)||0;
+ });
+ return [...grouped.values()].sort((a,b)=>b.qty-a.qty||b.total-a.total||String(a.item).localeCompare(String(b.item))).map((x,i)=>({...x,rank:i+1}));
+}
+function dashboardSaleItemRow(s,full=false){
+ const esc=openingCreditEscape,unit=esc(s.unit||'PCS'),rate=Number(s.qty)>0?Number(s.total)/Number(s.qty):Number(s.price)||0;
+ return `<tr><td>${esc(s.date||'')}${full&&s.saleTime?'<br>'+esc(s.saleTime):''}</td><td class="dashboard-item-name"><b>${esc(s.item||'')}</b></td><td>${fmtQty(s.qty)}</td><td>${unit}</td>${full?'<td>'+money(rate)+'</td>':''}<td><b>${money(s.total)}</b></td></tr>`;
+}
+function renderRecentSaleItems(){
+ const q=$('recentItemsSearch').value.trim().toLowerCase(),all=dashboardRecentSaleItems();
+ const rows=all.filter(s=>!q||[s.item,s.barcode,s.date].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('recentItemsCount').textContent=rows.length+'টি বিক্রির পণ্য';
+ $('recentItemsRows').innerHTML=rows.length?rows.map(s=>dashboardSaleItemRow(s,true)).join(''):'<tr><td colspan="6">কোনো পণ্য পাওয়া যায়নি।</td></tr>';
+}
+function renderTopSellingItems(){
+ const q=$('topItemsSearch').value.trim().toLowerCase(),all=dashboardTopSellingItems(),esc=openingCreditEscape;
+ const rows=all.filter(s=>!q||[s.item,s.barcode].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('topItemsCount').textContent=rows.length+'টি পণ্য · বিক্রির পরিমাণ অনুযায়ী';
+ $('topItemsRows').innerHTML=rows.length?rows.map(s=>`<tr><td>${s.rank}</td><td class="dashboard-item-name"><b>${esc(s.item)}</b></td><td>${fmtQty(s.qty)}</td><td>${esc(s.unit)}</td><td>${money(s.total)}</td></tr>`).join(''):'<tr><td colspan="5">কোনো পণ্য পাওয়া যায়নি।</td></tr>';
+}
+function renderDashboardItemLists(vals){
+ const esc=openingCreditEscape,recent=dashboardRecentSaleItems().slice(0,6),top=dashboardTopSellingItems().slice(0,5),low=bbbmLowStockItems(vals);
+ if($('mLow'))$('mLow').textContent=String(low.length);
+ $('dashRecentSales').innerHTML=recent.length?recent.map(s=>dashboardSaleItemRow(s)).join(''):'<tr><td colspan="5">No sale yet.</td></tr>';
+ $('dashTopItems').innerHTML=top.length?top.map(x=>`<div class="top-item"><b class="dashboard-item-name">${x.rank}. ${esc(x.item)}</b><span>${fmtQty(x.qty)} ${esc(x.unit)}<br>${money(x.total)}</span></div>`).join(''):'<div class="top-item"><span>No sales yet.</span></div>';
+ $('dashLowStock').innerHTML=low.length?low.slice(0,5).map(x=>`<div class="alert-item"><b class="dashboard-item-name">${esc(x.item)}</b><span>${fmtQty(x.current)} ${esc(x.unit||'PCS')} left</span></div>`).join(''):'<div class="alert-item"><span>No low stock items.</span></div>';
+ bbbmRenderStockAlerts(low,vals);
+ if($('recentsales').classList.contains('active'))renderRecentSaleItems();
+ if($('topselling').classList.contains('active'))renderTopSellingItems();
+}
 function bbbmStockAlertLimit(code){const v=metaFor(code).lowStockAlert;return v!=null&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):3}
-function bbbmLowStockItems(vals){return vals.filter(x=>Number(x.current)<=bbbmStockAlertLimit(x.barcode)).sort((a,b)=>a.current-b.current)}
-function bbbmRenderStockAlerts(items){const body=document.getElementById('stockAlertRows');if(!body)return;body.replaceChildren();if(!items.length){const row=body.insertRow();const c=row.insertCell();c.colSpan=5;c.textContent='কোনো low stock পণ্য নেই।';return}items.forEach((x,i)=>{const row=body.insertRow();[i+1,x.item,x.barcode,fmtQty(x.current)+' '+(x.unit||'PCS'),fmtQty(bbbmStockAlertLimit(x.barcode))+' '+(x.unit||'PCS')].forEach(v=>{row.insertCell().textContent=v})})}
+function stockAlertPreferenceMap(events){
+ const latest=new Map();
+ for(const row of events){const old=latest.get(row.product_key);if(!old||BigInt(row.id)>BigInt(old.id))latest.set(row.product_key,row)}
+ return latest;
+}
+async function loadStockAlertPreferences(){
+ try{const r=await loadAllCloudRows('bbbm_stock_alert_events');stockAlertPreferences=stockAlertPreferenceMap(r.data);stockAlertPreferencesReady=true;stockAlertPreferenceError=''}
+ catch(e){stockAlertPreferencesReady=false;stockAlertPreferenceError='সরানো পণ্যের Cloud তালিকা পাওয়া যায়নি। আবার View Alerts খুলুন।'}
+}
+function stockAlertIsHidden(item){
+ const pref=stockAlertPreferences.get(reviewProductKey(item));if(!pref?.hidden)return false;
+ // A newly recorded purchase re-enables monitoring, even if its business date is backdated.
+ const hiddenAt=Date.parse(pref.created_at);
+ return !(item.purchaseBatches||[]).some(p=>Number(p.qty)>0&&!p.openingStock&&Date.parse(p.createdAt)>hiddenAt);
+}
+function bbbmLowStockItems(vals){return vals.filter(x=>!stockAlertIsHidden(x)&&Number(x.current)<=bbbmStockAlertLimit(x.barcode)).sort((a,b)=>a.current-b.current)}
+function bbbmRenderStockAlerts(items,vals=Object.values(stockMap())){
+ const body=$('stockAlertRows'),esc=openingCreditEscape,disabled=stockAlertPreferenceBusy||!stockAlertPreferencesReady?' disabled':'';
+ if(!body)return;
+ $('stockAlertStatus').textContent=stockAlertPreferenceError||'Remove / Add Back দুইটি POS-এই সেভ থাকবে। পণ্যের Stock বা পুরোনো বিল বদলাবে না।';
+ const button=(x,hidden)=>`<button type="button" class="btn ${hidden?'gray':'primary'} smallbtn" data-alert-key="${encodeURIComponent(reviewProductKey(x))}" data-alert-hide="${hidden?'1':'0'}"${disabled}>${hidden?'Remove':'Add Back'}</button>`;
+ body.innerHTML=items.length?items.map((x,i)=>`<tr><td>${i+1}</td><td class="dashboard-item-name"><b>${esc(x.item)}</b></td><td>${esc(x.barcode)}</td><td>${fmtQty(x.current)} ${esc(x.unit||'PCS')}</td><td>${fmtQty(bbbmStockAlertLimit(x.barcode))} ${esc(x.unit||'PCS')}</td><td>${button(x,true)}</td></tr>`).join(''):'<tr><td colspan="6">কোনো low stock পণ্য নেই।</td></tr>';
+ const hidden=vals.filter(stockAlertIsHidden),q=$('hiddenAlertSearch').value.trim().toLowerCase();$('hiddenAlertCount').textContent='('+hidden.length+')';
+ const visible=hidden.filter(x=>!q||[x.item,x.barcode].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('hiddenAlertRows').innerHTML=visible.length?visible.map(x=>`<tr><td class="dashboard-item-name">${esc(x.item)}</td><td>${esc(x.barcode)}</td><td>${fmtQty(x.current)} ${esc(x.unit||'PCS')}</td><td>${button(x,false)}</td></tr>`).join(''):'<tr><td colspan="4">সরানো পণ্য পাওয়া যায়নি।</td></tr>';
+}
+async function changeStockAlertPreference(e){
+ const button=e.target.closest('[data-alert-key]');if(!button||stockAlertPreferenceBusy||!stockAlertPreferencesReady)return;
+ const key=decodeURIComponent(button.dataset.alertKey),hidden=button.dataset.alertHide==='1';
+ stockAlertPreferenceBusy=true;renderDashboardItemLists(Object.values(stockMap()));
+ try{
+  const r=await cloud.from('bbbm_stock_alert_events').insert({product_key:key,hidden,changed_by:currentUser.id}).select('*').single();
+  if(r.error)throw r.error;
+  stockAlertPreferences.set(key,r.data);stockAlertPreferenceError='';
+ }catch(err){stockAlertPreferenceError='পরিবর্তন সেভ নিশ্চিত হয়নি। আবার View Alerts খুলে তালিকা দেখুন।';stockAlertPreferencesReady=false;alert(stockAlertPreferenceError)}
+ finally{stockAlertPreferenceBusy=false;renderDashboardItemLists(Object.values(stockMap()))}
+}
+$('stockAlertRows').onclick=changeStockAlertPreference;$('hiddenAlertRows').onclick=changeStockAlertPreference;
+$('hiddenAlertSearch').oninput=()=>bbbmRenderStockAlerts(bbbmLowStockItems(Object.values(stockMap())));
+$('recentItemsSearch').oninput=renderRecentSaleItems;$('topItemsSearch').oninput=renderTopSellingItems;
+
 function bbbmLoadPurchaseAlert(){const input=document.getElementById('pLowStock');if(!input)return;const code=document.getElementById('pBarcode').value.trim();const v=metaFor(code).lowStockAlert;input.dataset.alertCode=code;input.value=v==null?'':v;document.getElementById('pAlertUnit').textContent='('+document.getElementById('pUnit').value+')'}
 
 function calcP(){if($('pLowStock')&&$('pLowStock').dataset.alertCode!==$('pBarcode').value.trim())bbbmLoadPurchaseAlert();if($('pAlertUnit'))$('pAlertUnit').textContent='('+$('pUnit').value+')';$('pTotal').value=((+$('pQty').value||0)*(+$('pPrice').value||0)).toFixed(2)}
@@ -4581,7 +4666,9 @@ async function goTab(tab){
  document.querySelectorAll('.nav button[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
  document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
  const target=$(tab);if(target)target.classList.add('active');
- if(tab==='stockalerts')bbbmRenderStockAlerts(bbbmLowStockItems(Object.values(stockMap())));
+ if(tab==='stockalerts'){await loadStockAlertPreferences();renderDashboardItemLists(Object.values(stockMap()))}
+ if(tab==='recentsales')renderRecentSaleItems();
+ if(tab==='topselling')renderTopSellingItems();
  if(tab==='sales'){refreshAutomaticSaleDate();renderSalesBillHistory()}
  if(tab==='sales')requestAnimationFrame(()=>{const input=$('sBarcode');input.focus({preventScroll:true});input.select();});
  if(tab==='barcode')refreshBarcodeItems();
@@ -4590,7 +4677,7 @@ async function goTab(tab){
       if(tab==='purchasereturn')renderPurchaseReturnHistory();
  if(tab==='openingcredit')renderOpeningCreditHistory();
  if(tab==='reviewbills'){await loadReviewDismissals();renderReviewBills()}
- const names={reviewbills:'Review Bill',phonesale:'Phone Sale',openingcredit:'Opening Credit',dashboard:'Dashboard',sales:'POS / Sales',purchase:'Purchase',openingstock:'Opening Stock',purchasereturn:'Purchase Return',stock:'Inventory / Stock',stockalerts:'Stock Alert',returns:'Sales Return',expense:'Expense',credit:'Credit Collection',creditcustomers:'Credit Customers',reports:'Reports',barcode:'Barcode Print',billhistory:'Bill History',accounts:'Accounts',settings:'Settings'};
+ const names={recentsales:'Recent Sales · Items',topselling:'Top Selling Items',reviewbills:'Review Bill',phonesale:'Phone Sale',openingcredit:'Opening Credit',dashboard:'Dashboard',sales:'POS / Sales',purchase:'Purchase',openingstock:'Opening Stock',purchasereturn:'Purchase Return',stock:'Inventory / Stock',stockalerts:'Stock Alert',returns:'Sales Return',expense:'Expense',credit:'Credit Collection',creditcustomers:'Credit Customers',reports:'Reports',barcode:'Barcode Print',billhistory:'Bill History',accounts:'Accounts',settings:'Settings'};
  if($('pageTitle'))$('pageTitle').textContent=names[tab]||'Bhai Bhai System';
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -4935,6 +5022,15 @@ function buildReviewBillData(groups,stock,purchases,getMeta,returns=[]){
  });
  return {loss:bills.filter(b=>b.completeCost&&Math.round(b.profit*100)<0).sort(reviewBillNumberOrder),higher:bills.filter(b=>b.higher.length).sort(reviewBillNumberOrder),billCount:bills.length,unknownCostLines,unknownRateCount:unknownRateCodes.size,unitMismatchLines,historicalLines};
 }
+function reviewLossLinesHtml(lines){
+ const esc=openingCreditEscape;
+ return lines.map(l=>{
+  const loss=l.profit!=null&&Math.round(l.profit*100)<0,unit=esc(l.sale.unit||'PCS');
+  const costRate=l.cost!=null&&l.qty>0?money(l.cost/l.qty):'—',saleRate=l.qty>0?money(l.amount/l.qty):'—';
+  return `<div class="review-item-line${loss?' review-item-loss':''}"><b>${loss?'🔴 লোকসানের পণ্য · ':''}${esc(l.sale.item)}</b><br>পরিমাণ: ${fmtQty(l.qty)} ${unit}<br>ক্রয় রেট: ${costRate} / ${unit} · বিক্রির রেট: ${saleRate} / ${unit}<br>মোট ক্রয়: ${l.cost==null?'—':money(l.cost)} · মোট বিক্রি: ${money(l.amount)}<strong>${l.profit==null?'ক্রয়দর পাওয়া যায়নি':loss?'লোকসান: '+money(-l.profit):'লাভ: '+money(l.profit)}</strong></div>`;
+ }).join('');
+}
+
 function renderReviewBills(){
  const data=buildReviewBillData(allBillTransactions(),stockMap(),db.purchases,metaFor,db.purchaseReturns),q=$('reviewBillSearch').value.trim().toLowerCase();
  const matches=b=>!q||b.rows.some(s=>[s.billNo,s.item,s.barcode,s.date,s.creditName,s.creditPhone].some(v=>String(v||'').toLowerCase().includes(q)));
@@ -4942,7 +5038,7 @@ function renderReviewBills(){
  $('reviewLossCount').textContent=loss.length+' bills';$('reviewHigherCount').textContent=higher.length+' bills · '+higher.reduce((n,b)=>n+b.higher.length,0)+' items';
  $('reviewBillCoverage').textContent=(reviewDismissalError?reviewDismissalError+' ':'')+data.billCount+'টি বিল পরীক্ষা করা হয়েছে। '+data.historicalLines+'টি লাইনের দর পুরোনো Purchase History থেকে হিসাব করা হয়েছে।'+(data.unknownRateCount?' '+data.unknownRateCount+'টি পণ্যের নির্ধারিত Rate নেই, তাই বেশি দামের তুলনায় নেই।':'')+(data.unknownCostLines?' '+data.unknownCostLines+'টি লাইনে ক্রয়দর পাওয়া যায়নি; সেই বিলের লোকসান নিশ্চিত করা যায়নি।':'')+(data.unitMismatchLines?' '+data.unitMismatchLines+'টি লাইনের Unit মেলেনি, তাই Rate তুলনায় রাখা হয়নি।':'');
  const header=b=>`<header><b>Bill #${esc(billNoLabel(b.rows))}</b><span>${esc(b.rows[0].date||'')}</span></header><p>${esc(b.rows[0].creditName||b.rows[0].paymentMethod||'Cash')} · ${b.rows.length} items · বিল ${money(b.sales)}</p>`;
- $('reviewLossList').innerHTML=loss.length?loss.map((b,i)=>`<article class="review-bill-entry">${header(b)}<p>তখনকার গড় ক্রয়মূল্য: ${money(b.cost)}</p><strong class="review-loss">লোকসান: ${money(-b.profit)}</strong><details><summary>পণ্যের হিসাব</summary><ul>${b.lines.map(l=>`<li><b>${esc(l.sale.item)}</b> · ${fmtQty(l.qty)} ${esc(l.sale.unit||'')}<br>ক্রয় ${money(l.cost)} · বিক্রি ${money(l.amount)} · ${l.profit<0?'লোকসান '+money(-l.profit):'লাভ '+money(l.profit)}</li>`).join('')}</ul></details><button type="button" class="btn primary smallbtn" data-review-kind="loss" data-review-index="${i}">বিল খুলুন / Review</button> <button type="button" class="btn gray smallbtn" data-review-kind="loss" data-review-index="${i}" data-review-remove="1">Remove</button></article>`).join(''):'<p class="muted">এই অনুসন্ধানে লোকসানের বিল নেই।</p>';
+ $('reviewLossList').innerHTML=loss.length?loss.map((b,i)=>`<article class="review-bill-entry">${header(b)}<p>তখনকার গড় ক্রয়মূল্য: ${money(b.cost)}</p><strong class="review-loss">লোকসান: ${money(-b.profit)}</strong><div class="review-line-items"><p><b>পণ্যের হিসাব · লাল চিহ্নে লোকসানের পণ্য</b></p>${reviewLossLinesHtml(b.lines)}</div><button type="button" class="btn primary smallbtn" data-review-kind="loss" data-review-index="${i}">বিল খুলুন / Review</button> <button type="button" class="btn gray smallbtn" data-review-kind="loss" data-review-index="${i}" data-review-remove="1">Remove</button></article>`).join(''):'<p class="muted">এই অনুসন্ধানে লোকসানের বিল নেই।</p>';
  $('reviewHigherList').innerHTML=higher.length?higher.map((b,i)=>`<article class="review-bill-entry">${header(b)}<strong class="review-higher">নির্ধারিত রেটের চেয়ে বেশি: ${money(b.extra)}</strong><ul>${b.higher.map(l=>`<li><b>${esc(l.sale.item)}</b> · ${fmtQty(l.qty)} ${esc(l.sale.unit||'')}<br>নির্ধারিত Rate: ${money(l.fixed)} / ${esc(l.sale.unit||'')}<br>বিক্রির Rate: ${money(l.actual)} / ${esc(l.sale.unit||'')}<br>পার্থক্য: ${money(l.actual-l.fixed)} / Unit · মোট ${money(l.extra)}</li>`).join('')}</ul><button type="button" class="btn primary smallbtn" data-review-kind="higher" data-review-index="${i}">বিল খুলুন / Review</button> <button type="button" class="btn gray smallbtn" data-review-kind="higher" data-review-index="${i}" data-review-remove="1">Remove</button></article>`).join(''):'<p class="muted">এই অনুসন্ধানে নির্ধারিত রেটের বেশি বিক্রি নেই।</p>';
  ['reviewLossList','reviewHigherList'].forEach(id=>{$(id).onclick=async e=>{const button=e.target.closest('[data-review-kind]');if(!button)return;const group=(button.dataset.reviewKind==='loss'?loss:higher)[Number(button.dataset.reviewIndex)];if(!group)return;if(button.dataset.reviewRemove){await dismissReviewBill(button.dataset.reviewKind,group,button);return}await goTab('billhistory');showBillHistoryDetail(group.rows,'review')}});
 }
@@ -6515,7 +6611,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.76';
+  const POS_VERSION='POS Safe v8.77';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
