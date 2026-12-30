@@ -1809,7 +1809,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
 @media(max-width:1050px){.expense-workspace{grid-template-columns:1fr}.expense-keyboard-card{position:static}}
 </style>
 <section id="expense" class="section">
-  <div class="section-heading"><div><h2>💸 Expense</h2><p>Shop expenses will reduce Cash Balance automatically.</p></div><div class="salary-actions"><button type="button" class="btn primary" data-go="dueledger">Due</button><button type="button" class="btn primary" data-go="salary">Salary</button></div></div>
+  <div class="section-heading"><div><h2>💸 Expense</h2><p>Shop expenses will reduce Cash Balance automatically.</p></div><div class="salary-actions"><button type="button" class="btn primary" data-go="csdueledger">C/S Due</button><button type="button" class="btn primary" data-go="dueledger">Due</button><button type="button" class="btn primary" data-go="salary">Salary</button></div></div>
 
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-icon">💵</div><div><span>Cash Balance</span><strong id="cashBalanceCard">৳0</strong></div></div>
@@ -1863,6 +1863,13 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
     </div>
   </div>
 </section>
+
+<section id="csdueledger" class="section">
+ <div class="section-heading"><div><h2>C/S Due</h2><p>কাস্টমারের অগ্রিম জমা, মাল দেওয়া ও টাকা ফেরতের হিসাব</p></div><div class="salary-actions"><button type="button" class="btn gray" data-go="expense">← Expense</button><button type="button" class="btn primary" id="csDueAdd">+ Receive / অগ্রিম জমা</button></div></div>
+ <div class="card" style="padding:16px;margin-bottom:14px"><div class="salary-actions"><label>খুঁজুন<input type="search" id="csDueSearch" placeholder="নাম / কোম্পানি / নম্বর"></label><input type="hidden" id="csDueReasonFilter" value=""><label>অবস্থা<select id="csDueStatusFilter"><option value="">সব</option><option value="open">অগ্রিম জমা আছে</option><option value="settled">সম্পূর্ণ ফেরত / সমন্বয় হয়েছে</option></select></label><button type="button" class="btn gray" id="csDueRefresh">Refresh</button></div><p class="muted">Receive দিলে Cash বাড়বে; কাস্টমারের অগ্রিম Sales বা Profit নয়। মাল দিলে আগে সম্পূর্ণ বিল Cash Sale করুন, তারপর Return টাকা / মাল দেওয়া → মাল দেওয়া (Cash Sale সমন্বয়) দিন। এতে একই অগ্রিম আবার Cash-এ যোগ হবে না। সত্যি টাকা ফেরত দিলে নগদ ফেরত নির্বাচন করুন। আংশিক মাল দেওয়া / ফেরত করা যাবে।</p><p id="csDueMessage" role="status"></p><button type="button" class="btn primary hidden" id="csDueRetry">আগের Save যাচাই / Retry</button></div>
+ <div id="csDueTotals" class="stats-grid"></div><div id="csDueAccounts"></div>
+</section>
+<dialog id="csDueDialog" class="salary-dialog"><div class="salary-actions" style="justify-content:space-between"><h3 id="csDueDialogTitle"></h3><button type="button" class="btn gray" id="csDueDialogClose">✕ Close</button></div><form id="csDueForm"><fieldset id="csDueFieldset" style="border:0;padding:0"><div id="csDueDialogBody"></div><p id="csDueFormError" role="alert" style="color:#b91c1c"></p><button type="submit" class="btn primary" id="csDueSubmit">Save</button></fieldset></form></dialog>
 
 <section id="dueledger" class="section">
  <div class="section-heading"><div><h2>Due · Hawlat · DPS</h2><p>দোকানের দেওয়া টাকা ও ফেরত পাওয়ার হিসাব</p></div><div class="salary-actions"><button type="button" class="btn gray" data-go="expense">← Expense</button><button type="button" class="btn primary" id="dueAdd">+ Pay / টাকা দেওয়া</button></div></div>
@@ -1921,7 +1928,7 @@ body.bbbm-dark-mode .expense-kb-mode.active,body.bbbm-dark-mode .expense-num-gri
   <div class="stat-card"><div><span>Sales Return</span><strong id="repReturn">৳0</strong></div></div>
   <div class="stat-card"><div><span>Cash In</span><strong id="repCashIn">৳0</strong></div></div>
   <div class="stat-card"><div><span>Net Cash Movement</span><strong id="repNetCash">৳0</strong></div></div>
-  <div class="stat-card"><div><span id="repTotalCashLabel">💵 Total Cash / দিনের শেষের নগদ ব্যালেন্স</span><strong id="repTotalCash">৳0</strong><small id="repTotalCashBasis" style="display:block;margin-top:6px">নির্বাচিত দিনের শেষ পর্যন্ত Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return) + Cash সমন্বয় − Due Paid + Due Received / Purchase অগ্রিম সমন্বয়</small></div></div>
+  <div class="stat-card"><div><span id="repTotalCashLabel">💵 Total Cash / দিনের শেষের নগদ ব্যালেন্স</span><strong id="repTotalCash">৳0</strong><small id="repTotalCashBasis" style="display:block;margin-top:6px">নির্বাচিত দিনের শেষ পর্যন্ত Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return) + Cash সমন্বয় − Due Paid + Due Received / Purchase অগ্রিম সমন্বয় + C/S Advance − C/S Return / Sale সমন্বয়</small></div></div>
  </div>
 </div></div>
 </section>
@@ -2234,6 +2241,7 @@ window.addEventListener('focus',refreshAutomaticSaleDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAutomaticSaleDate()});
 setInterval(()=>{if(!document.hidden)refreshAutomaticSaleDate()},30000);
 let stockAlertPreferences=new Map(),stockAlertPreferencesReady=false,stockAlertPreferenceError='',stockAlertPreferenceBusy=false;
+let csDueData={ready:false,error:'',accounts:[],entries:[]},csDueBusy=false,csDueFormAction=null,csDueNotice='';
 let dueData={ready:false,error:'',accounts:[],entries:[]},dueBusy=false,dueFormAction=null,dueNotice='';
 let salaryData={ready:false,error:'',people:[],entries:[]},salaryBusy=false,salaryTotalsOpen=false,salaryFormAction=null,salaryNotice='',salaryOpenPeople=new Set();
 let currentUser=null, openingCredits=[], db={purchases:[],sales:[]}, productMeta=safeGet('bbbm_product_meta_v2',{});
@@ -2357,7 +2365,7 @@ async function loadAllCloudRows(table){
  }
 }
 async function loadCloudData(){
-  const [pr,sr,rr,er,cr,prr,,br,,dr]=await Promise.all([
+  const [pr,sr,rr,er,cr,prr,,br,,dr,csr]=await Promise.all([
     loadAllCloudRows('bbbm_purchases'),
     loadAllCloudRows('bbbm_sales'),
     loadAllCloudRows('bbbm_sales_returns'),
@@ -2367,7 +2375,8 @@ async function loadCloudData(){
     loadCashFunding(),
     loadAllCloudRows('bbbm_bkash_profit'),
     loadStockAlertPreferences(),
-    loadAllCloudRows('bbbm_due_entries')
+    loadAllCloudRows('bbbm_due_entries'),
+    loadAllCloudRows('bbbm_cs_due_entries')
   ]);
   if(pr.error)throw pr.error;if(sr.error)throw sr.error;if(prr.error)throw prr.error;
   openingCredits=(sr.data||[]).filter(x=>x.barcode==='__OPENING_CREDIT__').map(x=>({id:x.id,userId:x.user_id,listPrice:+x.total,discountPct:+x.discount_pct||0,item:'Previous Due',barcode:x.barcode,qty:1,price:+x.total,total:+x.total,date:x.sale_date,by:x.by_name,unit:'PCS',paymentMethod:'Credit',creditName:x.credit_name||'',creditPhone:x.credit_phone||'',billNo:x.invoice_no||x.bill_no||'',saleTime:x.sale_time||''}));
@@ -2379,6 +2388,7 @@ async function loadCloudData(){
     collections:(cr.data||[]).map(x=>({id:x.id,billNo:x.sale_bill_no||'',customerName:x.customer_name||'',customerPhone:x.customer_phone||'',amount:+x.amount,paymentMethod:x.payment_method||'Cash',date:x.collection_date,note:x.note||'',by:x.by_name||''})),
     bkashIncome:normalizeBkashRows(br.data),
     dueEntries:normalizeDueEntries(dr.data),
+    csDueEntries:normalizeCsDueEntries(csr.data),
     purchaseReturns:(prr.data||[]).map(x=>({id:x.id,item:x.item,barcode:x.barcode,qty:+x.qty,price:+x.price,total:+x.total,totalExact:String(x.total),date:x.return_date,createdAt:x.created_at,by:x.by_name||'',unit:x.unit||'PCS'}))
   };
   // Keep any manually edited Selling Rate. Cloud purchase history must not
@@ -2722,7 +2732,7 @@ $('loginBtn').onclick=async function(){
  }catch(e){$('loginMsg').textContent='Wrong username/password or cloud error: '+(e.message||e)}finally{btn.disabled=false}
 };
 $('setupCloudBtn').onclick=function(){prefillLocalUsers();$('setupMsg').textContent='';showSetup()};
-$('logoutBtn').onclick=async function(){if(salaryBusy||dueBusy)return;closeSalaryDialog();closeDueDialog();dueData={ready:false,error:'',accounts:[],entries:[]};salaryData={ready:false,error:'',people:[],entries:[]};salaryOpenPeople.clear();salaryTotalsOpen=false;await stopScanner();await cloud.auth.signOut();currentUser=null;showLogin()};
+$('logoutBtn').onclick=async function(){if(salaryBusy||dueBusy||csDueBusy)return;closeSalaryDialog();closeDueDialog();closeCsDueDialog();csDueData={ready:false,error:'',accounts:[],entries:[]};dueData={ready:false,error:'',accounts:[],entries:[]};salaryData={ready:false,error:'',people:[],entries:[]};salaryOpenPeople.clear();salaryTotalsOpen=false;await stopScanner();await cloud.auth.signOut();currentUser=null;showLogin()};
 
 function isOpeningStock(p){return !!(p&&(p.openingStock||String(p.by||'').startsWith('OPENING STOCK •')))}
 function realPurchases(){return (db.purchases||[]).filter(p=>!isOpeningStock(p))}
@@ -3784,14 +3794,14 @@ function reportCashCutoff(){
  return new Date(Date.UTC(year,number,0)).toISOString().slice(0,10);
 }
 function reportCashThroughDate(data,cutoff,opening=accOpeningMap(),added=accAddedMap()){
- if(opening==null||added==null||!Array.isArray(data.bkashIncome)||!Array.isArray(data.dueEntries))return null;
+ if(opening==null||added==null||!Array.isArray(data.bkashIncome)||!Array.isArray(data.dueEntries)||!Array.isArray(data.csDueEntries))return null;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(cutoff))return null;
  const through=date=>{const key=String(date||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(key)&&key<=cutoff};
  const cash=row=>(row.paymentMethod||'Cash')==='Cash';
  const sum=(rows,field,filter=()=>true)=>(rows||[]).filter(row=>through(row.date)&&filter(row)).reduce((n,row)=>n+purchaseMoneyCents(row[field]),0n);
  const purchases=purchaseAccounting(data.purchases,data.purchaseReturns).entries.filter(row=>through(row.date)).reduce((n,row)=>n+row.cents,0n);
  const cashFunding=[opening,added].reduce((n,map)=>n+Object.entries(map||{}).filter(([date])=>through(date)).reduce((a,[,amount])=>a+purchaseMoneyCents(amount),0n),0n);
- return Number(cashFunding+sum(data.sales,'total',cash)+sum(data.collections,'amount',cash)-sum(data.returns,'refund',cash)-sum(data.expenses,'amount')-purchases+sum(data.bkashIncome,'amount')+dueCashCents(data.dueEntries,cutoff))/100;
+ return Number(cashFunding+sum(data.sales,'total',cash)+sum(data.collections,'amount',cash)-sum(data.returns,'refund',cash)-sum(data.expenses,'amount')-purchases+sum(data.bkashIncome,'amount')+dueCashCents(data.dueEntries,cutoff)+csDueCashCents(data.csDueEntries,cutoff))/100;
 }
 function renderReport(){
  if(!$('reportType'))return;
@@ -3809,7 +3819,7 @@ function renderReport(){
  const cutoff=reportCashCutoff(),cashAsOf=reportCashThroughDate(db,cutoff);
  $('repTotalCash').textContent=cashAsOf==null?'—':money(cashAsOf);
  $('repTotalCashLabel').textContent='💵 Total Cash / '+($('reportType').value==='daily'?'দিনের শেষের':'মাসের শেষের')+' নগদ ব্যালেন্স';
- $('repTotalCashBasis').textContent=cashAsOf==null?cashCloudMessage:(cutoff?cutoff+' দিনের শেষ পর্যন্ত':'তারিখ নির্বাচন করুন।')+(cutoff?' Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return) + Cash সমন্বয় − Due Paid + Due Received / Purchase অগ্রিম সমন্বয়':'');
+ $('repTotalCashBasis').textContent=cashAsOf==null?cashCloudMessage:(cutoff?cutoff+' দিনের শেষ পর্যন্ত':'তারিখ নির্বাচন করুন।')+(cutoff?' Opening Cash + Added Cash + Cash Sales + Cash Collection − Cash Refund − Expenses − Net Purchase (Purchase − Purchase Return) + Cash সমন্বয় − Due Paid + Due Received / Purchase অগ্রিম সমন্বয় + C/S Advance − C/S Return / Sale সমন্বয়':'');
  if(cashAsOf!=null)$('repTotalCashBasis').textContent+=' · '+cashCloudMessage;
 }
 $('reportDate').value=today();$('reportMonth').value=today().slice(0,7);
@@ -4682,7 +4692,7 @@ function placeSharedReport(tab){
 }
 async function goTab(tab){
  if(tab==='accounts' && !askSecureCode('Accounts'))return;
- if(salaryBusy||dueBusy)return;
+ if(salaryBusy||dueBusy||csDueBusy)return;
  if(tab==='settings' && !askSecureCode('Settings'))return;
  await stopScanner();
  if(tab==='accounts'||tab==='reports'){placeSharedReport(tab);await loadCashFunding();await loadBkashProfit();renderReport()}
@@ -4697,6 +4707,7 @@ async function goTab(tab){
  if(tab==='recentsales')renderRecentSaleItems();
  if(tab==='topselling')renderTopSellingItems();
  if(tab==='salary'){await loadSalaryData();renderSalary()}
+ if(tab==='csdueledger'){try{await Promise.all([loadCsDueData(),loadCloudData()]);render()}catch(e){csDueData.ready=false;csDueData.error='C/S Due / Cash লোড হয়নি। Refresh দিন।'}renderCsDue()}
  if(tab==='dueledger'){try{await Promise.all([loadDueData(),loadCloudData()]);render()}catch(e){dueData.ready=false;dueData.error='Due / Cash লোড হয়নি। Refresh দিন।'}renderDue()}
  if(tab==='sales'){refreshAutomaticSaleDate();renderSalesBillHistory()}
  if(tab==='sales')requestAnimationFrame(()=>{const input=$('sBarcode');input.focus({preventScroll:true});input.select();});
@@ -4706,7 +4717,7 @@ async function goTab(tab){
       if(tab==='purchasereturn')renderPurchaseReturnHistory();
  if(tab==='openingcredit')renderOpeningCreditHistory();
  if(tab==='reviewbills'){await loadReviewDismissals();renderReviewBills()}
- const names={dueledger:'Due · Hawlat · DPS',salary:'Staff Salary',recentsales:'Recent Sales · Items',topselling:'Top Selling Items',reviewbills:'Review Bill',phonesale:'Phone Sale',openingcredit:'Opening Credit',dashboard:'Dashboard',sales:'POS / Sales',purchase:'Purchase',openingstock:'Opening Stock',purchasereturn:'Purchase Return',stock:'Inventory / Stock',stockalerts:'Stock Alert',returns:'Sales Return',expense:'Expense',credit:'Credit Collection',creditcustomers:'Credit Customers',reports:'Reports',barcode:'Barcode Print',billhistory:'Bill History',accounts:'Accounts',settings:'Settings'};
+ const names={csdueledger:'C/S Due',dueledger:'Due · Hawlat · DPS',salary:'Staff Salary',recentsales:'Recent Sales · Items',topselling:'Top Selling Items',reviewbills:'Review Bill',phonesale:'Phone Sale',openingcredit:'Opening Credit',dashboard:'Dashboard',sales:'POS / Sales',purchase:'Purchase',openingstock:'Opening Stock',purchasereturn:'Purchase Return',stock:'Inventory / Stock',stockalerts:'Stock Alert',returns:'Sales Return',expense:'Expense',credit:'Credit Collection',creditcustomers:'Credit Customers',reports:'Reports',barcode:'Barcode Print',billhistory:'Bill History',accounts:'Accounts',settings:'Settings'};
  if($('pageTitle'))$('pageTitle').textContent=names[tab]||'Bhai Bhai System';
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -4780,7 +4791,7 @@ if($('billHistorySearchClear'))$('billHistorySearchClear').onclick=function(){
 
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
 document.querySelectorAll('.coming').forEach(b=>b.onclick=()=>alert('This feature will be added in the next update.'));
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&currentUser){try{await syncPendingNow();await loadCloudData();if($('salary').classList.contains('active'))await loadSalaryData();if($('dueledger').classList.contains('active'))await loadDueData();render();if($('salary').classList.contains('active'))renderSalary();if($('dueledger').classList.contains('active'))renderDue()}catch(e){updateOfflineSyncBadge()}}});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&currentUser){try{await syncPendingNow();await loadCloudData();if($('salary').classList.contains('active'))await loadSalaryData();if($('dueledger').classList.contains('active'))await loadDueData();if($('csdueledger').classList.contains('active'))await loadCsDueData();render();if($('salary').classList.contains('active'))renderSalary();if($('dueledger').classList.contains('active'))renderDue();if($('csdueledger').classList.contains('active'))renderCsDue()}catch(e){updateOfflineSyncBadge()}}});
 // Transactions sync on save. Opening the app and returning to this tab
 // refresh cloud records without downloading the full history on a timer.
 bootstrap();
@@ -5382,6 +5393,91 @@ $('dueForm').onsubmit=async e=>{e.preventDefault();if(dueBusy||duePending()||!du
 $('dueRefresh').onclick=async()=>{if(dueBusy)return;try{await Promise.all([loadDueData(),loadCloudData()]);render()}catch(e){dueData.ready=false;dueData.error='Cloud Cash পাওয়া যায়নি। আবার Refresh দিন।'}renderDue()};
 $('dueRetry').onclick=async()=>{const r=duePending();if(!r)return;try{await dueSend(r.action,r.payload,r)}catch(e){alert(e.message)}};
 
+// C/S Due customer advances. Deposits increase cash; refunds and cash-sale offsets reduce it.
+function normalizeCsDueEntries(rows){return (rows||[]).map(r=>({id:r.id,accountId:r.account_id,kind:r.kind,amount:Number(r.amount),date:r.entry_date,note:r.note||'',revision:r.revision,createdAt:r.created_at}))}
+function csDueCashCents(rows,cutoff='9999-12-31'){
+ return (rows||[]).filter(e=>e.date&&e.date<=cutoff).reduce((n,e)=>n+(e.kind==='receive'?1n:-1n)*purchaseMoneyCents(e.amount),0n);
+}
+function csDueSummary(account,entries=csDueData.entries){
+ const rows=entries.filter(e=>e.accountId===account.id),sum=kind=>rows.filter(e=>e.kind===kind).reduce((n,e)=>n+purchaseMoneyCents(e.amount),0n),received=sum('receive'),returned=sum('return'),adjusted=sum('sale_adjust');
+ return {received:Number(received)/100,returned:Number(returned)/100,adjusted:Number(adjusted)/100,balance:Number(received-returned-adjusted)/100};
+}
+function csDueEsc(s){return openingCreditEscape(s??'')}
+function csDueAccountBy(id){return csDueData.accounts.find(a=>a.id===id)}
+function csDueEntryBy(id){return csDueData.entries.find(e=>e.id===id)}
+function csDuePendingKey(){return 'bbbm_cs_due_pending_v1_'+String(currentUser?.id||'')}
+function csDuePending(){try{return JSON.parse(localStorage.getItem(csDuePendingKey())||'null')}catch(_){return null}}
+async function loadCsDueData(){
+ csDueData.ready=false;
+ try{const [a,e]=await Promise.all([loadAllCloudRows('bbbm_cs_due_accounts'),loadAllCloudRows('bbbm_cs_due_entries')]);csDueData={ready:true,error:'',accounts:a.data,entries:normalizeCsDueEntries(e.data)}}
+ catch(e){csDueData.error='C/S Due লোড হয়নি: '+(e.message||String(e))}
+}
+function renderCsDue(){
+ const pending=csDuePending(),disabled=csDueBusy||!!pending||!csDueData.ready?' disabled':'',q=$('csDueSearch').value.trim().toLowerCase(),reason=$('csDueReasonFilter').value,status=$('csDueStatusFilter').value;
+ const accounts=csDueData.ready?csDueData.accounts:[],summaries=accounts.map(a=>csDueSummary(a)),sum=key=>Number(summaries.reduce((n,s)=>n+purchaseMoneyCents(s[key]),0n))/100;
+ $('csDueMessage').textContent=csDueData.error||(pending?'আগের Save নিশ্চিত করা বাকি। আগে Save যাচাই / Retry চাপুন।':csDueNotice);$('csDueRetry').classList.toggle('hidden',!pending);$('csDueRetry').disabled=csDueBusy;$('csDueAdd').disabled=!!disabled;$('csDueRefresh').disabled=csDueBusy;
+ $('csDueTotals').innerHTML=[['মোট অগ্রিম জমা',sum('received')],['কাস্টমারকে Cash ফেরত',sum('returned')],['মাল দেওয়া সমন্বয়',sum('adjusted')],['কাস্টমারের অবশিষ্ট অগ্রিম',sum('balance')]].map(([label,value])=>'<div class="stat-card"><div><span>'+label+'</span><strong>'+(csDueData.ready?money(value):'—')+'</strong></div></div>').join('');
+ const filtered=accounts.filter(a=>(!reason||a.reason===reason)&&(!q||[a.name,a.number,a.note].some(v=>String(v||'').toLowerCase().includes(q)))).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+ $('csDueAccounts').innerHTML=!csDueData.ready?'<div class="card salary-person">সর্বশেষ C/S Due তথ্য পাওয়া যায়নি। Refresh দিন।</div>':filtered.map(a=>{
+  const s=csDueSummary(a);if(status==='open'&&s.balance<=0||status==='settled'&&s.balance>0)return '';
+  const button=(action,label,blocked=false)=>`<button type="button" class="btn ${action==='return'?'primary':'gray'} smallbtn" data-cs-due-action="${action}" data-cs-due-account="${a.id}"${disabled||blocked?' disabled':''}>${label}</button>`;
+  return `<div class="card salary-person"><div class="salary-actions" style="justify-content:space-between"><div><b>${csDueEsc(a.name)}</b> <span class="soft-label">${csDueEsc(a.reason)}</span><p class="muted">${csDueEsc(a.number||'নম্বর দেওয়া হয়নি')}${a.note?' · '+csDueEsc(a.note):''}</p></div><strong class="${s.balance>0?'salary-due':''}">${s.balance>0?'জমা আছে: ':'Settled: '}${money(s.balance)}</strong></div><div class="salary-grid"><div>অগ্রিম জমা<br><b>${money(s.received)}</b></div><div>Cash ফেরত<br><b>${money(s.returned)}</b></div><div>মাল দেওয়া সমন্বয়<br><b>${money(s.adjusted)}</b></div></div><div class="salary-actions">${button('return','Return টাকা / মাল দেওয়া',s.balance<=0)}${button('receive','Receive / আরও জমা')}${button('history','History')}${button('edit','Edit Name / Number')}</div></div>`;
+ }).join('')||'<div class="card salary-person">কোনো হিসাব পাওয়া যায়নি। + Receive / অগ্রিম জমা চাপুন।</div>';
+}
+function csDueInput(id,label,value='',type='text',extra=''){return `<label>${label}<input id="${id}" type="${type}" value="${csDueEsc(value)}" ${extra}></label>`}
+function csDueAccountFields(a=null){return csDueInput('csDueName','নাম / কোম্পানি',a?.name||'','text','required maxlength="150"')+csDueInput('csDueNumber','নম্বর (Phone / Account / Company)',a?.number||'','text','maxlength="80"')+'<label>কারণ<select id="csDueReason">'+['C/S Due'].map(r=>'<option'+(a?.reason===r?' selected':'')+'>'+r+'</option>').join('')+'</select></label>'+csDueInput('csDuePurpose','কোন পণ্যের জন্য / বিস্তারিত',a?.note||'','text','maxlength="1000"')}
+function csDueReadAccount(){const name=$('csDueName').value.trim();if(!name)throw Error('নাম / কোম্পানি লিখুন।');return {name,number:$('csDueNumber').value.trim(),reason:$('csDueReason').value,note:$('csDuePurpose').value.trim()}}
+function csDueOpenDialog(title,body,save=null,label='Save'){
+ if(csDueBusy)return;$('csDueDialogTitle').textContent=title;$('csDueDialogBody').onclick=null;$('csDueDialogBody').innerHTML=body;$('csDueFormError').textContent='';csDueFormAction=save;$('csDueSubmit').textContent=label;$('csDueSubmit').classList.toggle('hidden',!save);$('csDueFieldset').disabled=!!csDuePending();if(!$('csDueDialog').open)$('csDueDialog').showModal();
+}
+function closeCsDueDialog(){if(!csDueBusy)$('csDueDialog').close()}
+async function csDueSend(action,payload,retry=null){
+ if(csDueBusy)throw Error('Save চলছে।');if(csDuePending()&&!retry)throw Error('আগের Save যাচাই / Retry আগে শেষ করুন।');
+ const request=retry||{operation:crypto.randomUUID(),action,payload};csDueBusy=true;renderCsDue();$('csDueFieldset').disabled=true;let saved=false;
+ try{
+  localStorage.setItem(csDuePendingKey(),JSON.stringify(request));
+  const r=await cloud.rpc('bbbm_cs_due_mutate',{p_operation:request.operation,p_action:request.action,p_payload:request.payload});if(r.error)throw r.error;
+  saved=true;localStorage.removeItem(csDuePendingKey());csDueNotice='✅ C/S Due সেভ হয়েছে। Cash ও কাস্টমারের অগ্রিম সমন্বয় হয়েছে।';$('csDueDialog').close();
+  await Promise.all([loadCsDueData(),loadCloudData()]);render();
+ }catch(e){
+  if(e.code==='40001'||e.code==='42501'||String(e.code||'').startsWith('22')||e.code==='23503'){localStorage.removeItem(csDuePendingKey());await loadCsDueData()}
+  const message=saved?'সেভ হয়েছে। সর্বশেষ Cash দেখতে Refresh দিন; আবার নতুন Receive / Return দেবেন না।':(e.message||String(e))+(csDuePending()?' · Save নিশ্চিত নয়। আগের Save যাচাই / Retry চাপুন।':'');csDueNotice=message;throw Error(message);
+ }finally{csDueBusy=false;renderCsDue();$('csDueFieldset').disabled=!!csDuePending()}
+}
+function csDueEntryForm(a=null,kind='receive',entry=null){
+ const newAccount=!a,summary=a?csDueSummary(a):{balance:0},incoming=kind==='receive',available=summary.balance+(entry&&!incoming?entry.amount:0),choose=!incoming&&!entry;
+ const label=incoming?'Receive / কাস্টমারের অগ্রিম':kind==='return'?'নগদ টাকা ফেরত':'মাল দেওয়া / Cash Sale সমন্বয়';
+ csDueOpenDialog(label+(a?' · '+a.name:''),(newAccount?csDueAccountFields():`<p><b>${csDueEsc(a.name)}</b> · ${csDueEsc(a.number)}<br>কাস্টমারের অগ্রিম আছে: <b>${money(summary.balance)}</b></p>`)+
+  (choose?'<label>কীভাবে মেলাচ্ছেন?<select id="csDueReturnType"><option value="sale_adjust"'+(kind==='sale_adjust'?' selected':'')+'>মাল দেওয়া (Cash Sale সমন্বয়)</option><option value="return"'+(kind==='return'?' selected':'')+'>নগদ টাকা ফেরত</option></select></label>':'')+
+  csDueInput('csDueAmount','টাকার পরিমাণ',entry?.amount??'','number','required min="0.01" max="'+(incoming?'1000000000':available)+'" step="0.01"')+csDueInput('csDueDate','তারিখ',entry?.date||today(),'date','required min="2000-01-01" max="'+today()+'"')+csDueInput('csDueEntryNote',incoming?'Note / কোন পণ্যের জন্য':'Note / Cash Bill No. (মাল দিলে Required)',entry?.note||'','text','maxlength="1000"')+'<p id="csDueEntryHelp" class="muted"></p>',async()=>{
+   const actualKind=choose?$('csDueReturnType').value:kind,amount=Number($('csDueAmount').value),date=$('csDueDate').value,note=$('csDueEntryNote').value.trim();
+   if(!Number.isFinite(amount)||amount<=0||amount>1000000000||(!incoming&&amount>available)||!salaryValidDay(date)||date>today()||date<'2000-01-01'||(actualKind==='sale_adjust'&&!note))throw Error('সঠিক টাকা, তারিখ ও Note / Bill No. দিন।');
+   const account=newAccount?csDueReadAccount():null,name=a?.name||account.name,actionLabel=actualKind==='receive'?'অগ্রিম Receive':actualKind==='return'?'নগদ টাকা ফেরত':'মাল দেওয়া / Cash Sale সমন্বয়';
+   if(!confirm(name+' · '+actionLabel+' '+money(amount)+'\nসেভ করবেন?'))return;
+   await csDueSend('entry_save',{accountId:a?.id||crypto.randomUUID(),account_revision:a?.revision||0,...(account?{account}:{}),id:entry?.id||crypto.randomUUID(),entry_revision:entry?.revision||0,kind:actualKind,amount,date,note});
+  },entry?'Update Entry':incoming?'Save Receive':'Save Return / সমন্বয়');
+ const help=()=>{const selected=choose?$('csDueReturnType').value:kind;$('csDueEntryHelp').textContent=selected==='receive'?'অগ্রিম Cash-এ যোগ হবে। এটি এখন Sales বা Profit নয়।':selected==='return'?'শুধু সত্যি নগদ টাকা ফেরত দিলে এটি দিন। Cash কমবে, কাস্টমারের জমাও কমবে।':'আগে পুরো বিল Cash Sale করুন। তারপর শুধু অগ্রিম থেকে যত টাকা ব্যবহার হয়েছে সেটি এখানে দিন। Cash Sale-এ আবার যোগ হওয়া ওই অংশ বাদ যাবে; নতুন করে টাকা ফেরত দেওয়া নয়। Credit বিলের জন্য এই সমন্বয় ব্যবহার করবেন না।';$('csDueEntryNote').required=selected==='sale_adjust'};
+ if(choose)$('csDueReturnType').onchange=help;help();
+}
+
+function csDueEditAccount(a){csDueOpenDialog('Edit Name / Company · '+a.name,csDueAccountFields(a),async()=>{await csDueSend('account_save',{accountId:a.id,account_revision:a.revision,account:csDueReadAccount()})})}
+function csDueHistory(a){
+ const s=csDueSummary(a),entries=csDueData.entries.filter(e=>e.accountId===a.id).sort((x,y)=>y.date.localeCompare(x.date)||String(y.createdAt).localeCompare(String(x.createdAt))),kindLabel=k=>k==='receive'?'Advance Received':k==='return'?'Cash Return':'মাল দেওয়া সমন্বয়';
+ csDueOpenDialog('History · '+a.name,`<p>কাস্টমারের জমা: <b>${money(s.balance)}</b> · ${csDueEsc(a.reason)}</p>${s.balance>0?'<button type="button" class="btn gray smallbtn" id="csDueSaleAdjust">মাল দেওয়া / Cash Sale সমন্বয়</button>':''}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type / Note</th><th>Amount</th><th>Action</th></tr></thead><tbody>${entries.map(e=>`<tr><td>${csDueEsc(e.date)}</td><td>${kindLabel(e.kind)}<br>${csDueEsc(e.note)}</td><td>${money(e.amount)}</td><td><button type="button" class="btn gray smallbtn" data-cs-due-entry-edit="${e.id}">Edit</button><button type="button" class="btn gray smallbtn" data-cs-due-entry-delete="${e.id}">Delete</button></td></tr>`).join('')}</tbody></table></div><p class="muted">Edit / Delete করলে Cash ও Due সেই অনুযায়ী বদলাবে। ফেরত / সমন্বয়ের চেয়ে অগ্রিম জমা কমিয়ে দেওয়া যাবে না।</p>`);
+ $('csDueDialogBody').onclick=async e=>{
+  if(csDueBusy||csDuePending())return;const edit=e.target.closest('[data-cs-due-entry-edit]'),del=e.target.closest('[data-cs-due-entry-delete]');
+  if(e.target.closest('#csDueSaleAdjust'))return csDueEntryForm(a,'sale_adjust');
+  if(edit){const row=csDueEntryBy(edit.dataset.csDueEntryEdit);if(row)csDueEntryForm(a,row.kind,row);return}
+  if(del){const row=csDueEntryBy(del.dataset.csDueEntryDelete);if(row&&confirm(a.name+' · '+kindLabel(row.kind)+' '+money(row.amount)+'\nএই এন্ট্রি Delete করলে Cash ও Due উল্টো সমন্বয় হবে। Delete করবেন?')){try{await csDueSend('entry_delete',{accountId:a.id,account_revision:a.revision,id:row.id,entry_revision:row.revision})}catch(err){$('csDueFormError').textContent=err.message}}}
+ };
+}
+$('csDueAccounts').onclick=e=>{if(csDueBusy||!csDueData.ready||csDuePending())return;const b=e.target.closest('[data-cs-due-action]');if(!b)return;const a=csDueAccountBy(b.dataset.csDueAccount);if(!a)return;({receive:()=>csDueEntryForm(a,'receive'),return:()=>csDueEntryForm(a,'sale_adjust'),history:()=>csDueHistory(a),edit:()=>csDueEditAccount(a)})[b.dataset.csDueAction]?.()};
+$('csDueAdd').onclick=()=>csDueEntryForm();$('csDueDialogClose').onclick=closeCsDueDialog;$('csDueDialog').addEventListener('cancel',e=>{if(csDueBusy)e.preventDefault()});
+$('csDueForm').onsubmit=async e=>{e.preventDefault();if(csDueBusy||csDuePending()||!csDueFormAction)return;try{$('csDueFormError').textContent='';await csDueFormAction()}catch(err){$('csDueFormError').textContent=err.message}};
+['csDueSearch','csDueReasonFilter','csDueStatusFilter'].forEach(id=>$(id).oninput=renderCsDue);
+$('csDueRefresh').onclick=async()=>{if(csDueBusy)return;try{await Promise.all([loadCsDueData(),loadCloudData()]);render()}catch(e){csDueData.ready=false;csDueData.error='Cloud Cash পাওয়া যায়নি। আবার Refresh দিন।'}renderCsDue()};
+$('csDueRetry').onclick=async()=>{const r=csDuePending();if(!r)return;try{await csDueSend(r.action,r.payload,r)}catch(e){alert(e.message)}};
+
 // ===== Accounts =====
 const ACC_OPENING_KEY='bbbm_accounts_opening_cash_v1';
 function accMoney(n){return '৳'+Number(n||0).toFixed(2)}
@@ -5485,7 +5581,8 @@ function renderAccounts(){
   // Purchases/expenses are treated as cash out for drawer estimate.
   const todayBkash=(db.bkashIncome||[]).filter(r=>r.date===today).reduce((n,r)=>n+Number(r.amount),0);
   const todayDueCash=Number(dueCashCents((db.dueEntries||[]).filter(e=>e.date===today)))/100;
-  const cashInHand=opening+added+todayCashSales+todayCollections+todayBkash+todayDueCash-todayPurchases-todayExpenses;
+  const todayCsDueCash=Number(csDueCashCents((db.csDueEntries||[]).filter(e=>e.date===today)))/100;
+  const cashInHand=opening+added+todayCashSales+todayCollections+todayBkash+todayDueCash+todayCsDueCash-todayPurchases-todayExpenses;
 
   if($('accCashInHand'))$('accCashInHand').textContent=cashCloudState?accMoney(cashInHand):'—';
   if($('accTodayCashSale'))$('accTodayCashSale').textContent=accMoney(todayCashSales);
@@ -5509,6 +5606,7 @@ function renderAccounts(){
     ['Added Cash',added,'+'],
     ['bKash Profit / সংশোধন',todayBkash,'+'],
     ['Due / Hawlat / DPS নগদ সমন্বয়',todayDueCash,'±'],
+    ['C/S Due নগদ সমন্বয়',todayCsDueCash,'±'],
     ['Cash Sales',todayCashSales,'+'],
     ['Credit Collection',todayCollections,'+'],
     ['Purchases',todayPurchases,'−'],
@@ -6889,7 +6987,7 @@ fill();apply(load());document.querySelectorAll('.nav button[data-tab="settings"]
 
 <script id="bbbm-pos-update-js">
 (function(){
-  const POS_VERSION='POS Safe v8.79';
+  const POS_VERSION='POS Safe v8.80';
   function initPosUpdate(){
     const btn=document.getElementById('posUpdateBtn');
     const badge=document.getElementById('posVersionBadge');
